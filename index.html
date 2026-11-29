@@ -149,7 +149,7 @@ body.blue{--red:#2d6fe0;--redd:#1b4fa8;--soft:light-dark(#e7f0fd,#1b2940);--blue
 .lgb{display:block;height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}.lgb i{display:block;height:100%;background:var(--lc);border-radius:99px}
 .lgup{display:flex;align-items:center;justify-content:center;gap:12px;margin:-6px 0 18px;padding:12px;border-radius:18px;background:var(--soft);animation:bob 1.4s ease-in-out 3}
 .lgup b{font-family:Jua;font-weight:400;font-size:22px;color:var(--lc)}
-.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.ladder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .lad{display:grid;justify-items:center;gap:2px;padding:10px 4px;border:2px solid var(--line);border-radius:16px;opacity:.55}
 .lad.on{opacity:1;border-color:var(--lc);background:var(--soft)}
 .lad b{font-family:Jua;font-weight:400;font-size:16px}.lad small{font-size:12px;color:var(--mute);font-weight:800;white-space:nowrap}
@@ -192,6 +192,16 @@ body.blue{--red:#2d6fe0;--redd:#1b4fa8;--soft:light-dark(#e7f0fd,#1b2940);--blue
 .bat{animation:flap .5s ease-in-out infinite alternate}@keyframes flap{to{transform:scaleY(.4)}}
 .wave{animation:drift 4s linear infinite}.wave.w2{animation-duration:6s;animation-direction:reverse}@keyframes drift{to{transform:translateX(40px)}}
 .cloud{animation:cdrift 24s linear infinite}@keyframes cdrift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
+button.rk{width:100%;text-align:left;font:inherit;color:inherit}
+.pvh{display:flex;align-items:center;gap:18px;margin-bottom:14px}.pvh .avp{margin:0;width:120px;height:120px;flex:none}
+.pvl{display:grid;justify-items:start;gap:2px}.pvl b{font-family:Jua;font-weight:400;font-size:22px;color:var(--lc)}.pvl small{color:var(--mute);font-weight:800}
+.tiles4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.tiles4 .st b{font-size:20px}
+.bdg,.skl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.bdi{display:grid;justify-items:center;gap:2px;text-align:center}.bdi small{font-size:11px;font-weight:900;color:var(--mute);line-height:1.2}.bdi.on small{color:var(--ink)}
+.medal{width:100%;max-width:56px;height:auto}.bdi:not(.on) .medal{opacity:.55}
+.nbd .medal{width:52px}
+@media(max-width:380px){.bdg,.skl{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles4 .st b{font-size:17px}}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
 .wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -258,7 +268,7 @@ const save=()=>{try{localStorage.setItem('vocabgame2',JSON.stringify(ST))}catch(
 let pushing=Promise.resolve();
 const push=()=>{if(!S)return;S.upd=Date.now();save();if(db){const id=S.id,body=JSON.parse(JSON.stringify(S));pushing=pushing.then(()=>db.collection('profiles').doc(id).set(body)).catch(()=>{})}};
 const P=()=>{S.wk=S.wk||{};return S.wk[cur]||(S.wk[cur]={done:{},miss:{}})};
-const normP=(id,b)=>({id,name:String(b.name||'친구').slice(0,20),color:COLORS.includes(b.color)?b.color:COLORS[0],level:b.level==='blue'?'blue':'red',xp:Number(b.xp)||0,streak:Number(b.streak)||0,last:String(b.last||''),wk:b.wk&&typeof b.wk==='object'?b.wk:{},cur:String(b.cur||''),upd:Number(b.upd)||0,av:cleanAv(b.av,b.color),wxp:b.wxp&&typeof b.wxp.k==='string'?{k:b.wxp.k.slice(0,12),v:Number(b.wxp.v)||0}:null,hv:b.hv?b.hv:null,skins:Array.isArray(b.skins)?b.skins.filter(x=>typeof x==='string').slice(0,40):[]});
+const normP=(id,b)=>({id,name:String(b.name||'친구').slice(0,20),color:COLORS.includes(b.color)?b.color:COLORS[0],level:b.level==='blue'?'blue':'red',xp:Number(b.xp)||0,streak:Number(b.streak)||0,last:String(b.last||''),wk:b.wk&&typeof b.wk==='object'?b.wk:{},cur:String(b.cur||''),upd:Number(b.upd)||0,best:Number(b.best)||0,av:cleanAv(b.av,b.color),wxp:b.wxp&&typeof b.wxp.k==='string'?{k:b.wxp.k.slice(0,12),v:Number(b.wxp.v)||0}:null,hv:b.hv?b.hv:null,skins:Array.isArray(b.skins)?b.skins.filter(x=>typeof x==='string').slice(0,40):[]});
 const clean=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object').map(x=>{const t=k=>String(x[k]??'').replace(/\s+/g,' ').trim().slice(0,200);let w=t('w').slice(0,40);w=w.charAt(0).toUpperCase()+w.slice(1);let p=t('p').toLowerCase().replace(/[^a-z]/g,'');if(!POS[p])p=p.startsWith('adv')?'adv':p.startsWith('v')?'v':p.startsWith('adj')||p==='a'?'adj':'n';return{w,p,ko:t('ko'),syn:t('syn'),def:t('def'),ex:t('ex')}}).filter(x=>x.w);
 function rebuild(){const m=new Map([['w1',BUILTIN]]);[...ST.local,...(dbWeeks||[])].forEach(w=>m.set(w.id,w));weeks=[...m.values()].sort((a,b)=>(a.created||0)-(b.created||0));setWeek(S?S.cur:cur)}
 const lvWeeks=()=>weeks.filter(w=>(w.lv||'red')===(S?S.level:'red'));
@@ -363,9 +373,10 @@ function closet(){
 }
 
 const AV=(p,c)=>`<span class="av ${c||''}">${humanSVG(myHv(p))}</span>`;
-const LG=[{n:'뉴브 리그',x:0,c:'#c08a55',d:'#8f6236'},{n:'야르 리그',x:200,c:'#2d8cf0',d:'#1e6ac0'},{n:'에메랄드 리그',x:600,c:'#12a37a',d:'#0b7a5a'},{n:'전설 리그',x:1500,c:'#8a5cf6',d:'#f5b301'}];
+const LG=[{n:'뉴브 리그',x:0,c:'#c08a55',d:'#8f6236'},{n:'야르 리그',x:200,c:'#2d8cf0',d:'#1e6ac0'},{n:'에메랄드 리그',x:600,c:'#12a37a',d:'#0b7a5a'},{n:'전설 리그',x:1500,c:'#8a5cf6',d:'#f5b301',t:'#8a5cf6'},{n:'마스터 리그',x:3000,c:'#e0306b',d:'#f5b301',t:'#e0306b'},{n:'프로 리그',x:5000,c:'#22252b',d:'#f5b301',t:'#c98f00'}];
 const lgi=xp=>{let i=0;LG.forEach((l,k)=>{if(xp>=l.x)i=k});return i};
-const BADGE=(i,c)=>{const l=LG[i];return `<svg class="badge ${c||''}" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2 37 8v13c0 10-7 17-17 21C10 38 3 31 3 21V8z" fill="${l.c}" stroke="${l.d}" stroke-width="3"/><path d="M20 11l2.8 6 6.4.6-4.8 4.3 1.4 6.4L20 25l-5.8 3.3 1.4-6.4-4.8-4.3 6.4-.6z" fill="#fff"/>${i===3?'<path d="M11 4l4 5 5-7 5 7 4-5" fill="none" stroke="#f5b301" stroke-width="3" stroke-linejoin="round"/>':''}</svg>`};
+const BADGE=(i,c)=>{const l=LG[i];return `<svg class="badge ${c||''}" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2 37 8v13c0 10-7 17-17 21C10 38 3 31 3 21V8z" fill="${l.c}" stroke="${l.d}" stroke-width="3"/><path d="M20 11l2.8 6 6.4.6-4.8 4.3 1.4 6.4L20 25l-5.8 3.3 1.4-6.4-4.8-4.3 6.4-.6z" fill="#fff"/>${i>=3?'<path d="M11 4l4 5 5-7 5 7 4-5" fill="none" stroke="#f5b301" stroke-width="3" stroke-linejoin="round"/>':''}${i>=4?'<circle cx="20" cy="34" r="2.6" fill="#f5b301"/>':''}${i>=5?'<circle cx="13" cy="31" r="2" fill="#f5b301"/><circle cx="27" cy="31" r="2" fill="#f5b301"/>':''}</svg>`};
+const LGT=i=>LG[i].t||LG[i].d;
 const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const TROPHY='<svg viewBox="0 0 24 24"><path fill="#fff" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg>';
 const SPK='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
@@ -591,13 +602,14 @@ type(q,el){
   const norm=s=>s.toLowerCase().replace(/[\s-]/g,'');
   R.ready=()=>inp.value.trim().length>0;R.judge=()=>({ok:norm(inp.value)===norm(q.x.w),ans:q.x.w});
 }};
-function streak(){const d=new Date(),t=d.toDateString();d.setDate(d.getDate()-1);if(S.last===t)return;S.streak=S.last===d.toDateString()?(S.streak||0)+1:1;S.last=t}
+function streak(){const d=new Date(),t=d.toDateString();d.setDate(d.getDate()-1);if(S.last===t)return;S.streak=S.last===d.toDateString()?(S.streak||0)+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak)}
 function finish(){
-  view='end';const xp=10+R.ok*2,acc=R.n?Math.round(R.ok/R.n*100):100,li0=lgi(S.xp);S.xp+=xp;const li1=lgi(S.xp);{const k=weekKey();S.wxp=S.wxp&&S.wxp.k===k?{k,v:S.wxp.v+xp}:{k,v:xp}}if(R.id!=='review')P().done[R.id]=true;streak();push();
+  view='end';const b0=myBadges(S).map(b=>b.id),xp=10+R.ok*2,acc=R.n?Math.round(R.ok/R.n*100):100,li0=lgi(S.xp);S.xp+=xp;const li1=lgi(S.xp);{const k=weekKey();S.wxp=S.wxp&&S.wxp.k===k?{k,v:S.wxp.v+xp}:{k,v:xp}}if(R.id!=='review')P().done[R.id]=true;streak();push();
+  const nb=myBadges(S).filter(b=>!b0.includes(b.id));
   const wr=[...R.wrong];
-  app.innerHTML=`<div class="end">${PANDA('m')}<h1>레슨 완료!</h1>${li1>li0?`<div class="lgup" style="--lc:${LG[li1].c}">${BADGE(li1,'lg')}<b>${LG[li1].n}로 올라갔어요!</b></div>`:''}<div class="tiles3"><div class="st g"><b>+${xp}</b><small>XP</small></div><div class="st o"><b>${acc}%</b><small>정확도</small></div><div class="st r"><b>${S.streak}</b><small>일 연속</small></div></div>
+  app.innerHTML=`<div class="end">${PANDA('m')}<h1>레슨 완료!</h1>${li1>li0?`<div class="lgup" style="--lc:${LG[li1].c}">${BADGE(li1,'lg')}<b>${LG[li1].n}로 올라갔어요!</b></div>`:''}${nb.map(b=>`<div class="lgup nbd" style="--lc:${b.c}">${medal(b,1)}<b>새 배지: ${b.n}!</b></div>`).join('')}<div class="tiles3"><div class="st g"><b>+${xp}</b><small>XP</small></div><div class="st o"><b>${acc}%</b><small>정확도</small></div><div class="st r"><b>${S.streak}</b><small>일 연속</small></div></div>
   ${wr.length?`<p class="jua" style="font-size:18px;margin:0 0 8px">한 번 더 보면 좋은 단어</p><div class="wrong">${wr.map(w=>`<button class="chip" data-say="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:'<p class="jua" style="font-size:18px;margin:0 0 24px">틀린 단어 없이 완벽해요!</p>'}
-  <div class="btns"><button class="btn" data-home>다음 레슨 고르기</button><button class="btn ghost" data-go="${R.id}">한 번 더 하기</button></div></div>`;sfx(li1>li0?'lvl':'win');buzz([40,60,40]);
+  <div class="btns"><button class="btn" data-home>다음 레슨 고르기</button><button class="btn ghost" data-go="${R.id}">한 번 더 하기</button></div></div>`;sfx(li1>li0||nb.length?'lvl':'win');buzz([40,60,40]);
 }
 function fail(){view='end';app.innerHTML=`<div class="end">${PANDA('m')}<h1>하트가 다 떨어졌어요</h1><p style="margin:0 0 24px;font-weight:700">괜찮아요! 틀린 단어는 오답 복습에 모아 뒀어요.</p><div class="btns"><button class="btn red" data-go="${R.id}">다시 도전</button><button class="btn ghost" data-home>홈으로</button></div></div>`;sfx('bad');push()}
 
@@ -744,14 +756,36 @@ function profEdit(p,keep){
   setTimeout(()=>{const n=$('#pn');if(n)n.focus()},50);
 }
 
+
+/* ---------- 배지 ---------- */
+const BD=[
+  {id:'x100',k:'xp',v:100,n:'100 XP',c:'#c08a55'},{id:'x500',k:'xp',v:500,n:'500 XP',c:'#9aa3ad'},{id:'x1000',k:'xp',v:1000,n:'1000 XP',c:'#f5b301'},
+  {id:'x3000',k:'xp',v:3000,n:'3000 XP',c:'#12a37a'},{id:'x5000',k:'xp',v:5000,n:'5000 XP',c:'#8a5cf6'},
+  {id:'s3',k:'st',v:3,n:'3일 연속',c:'#ff8a3d'},{id:'s10',k:'st',v:10,n:'10일 연속',c:'#e5484d'},{id:'s30',k:'st',v:30,n:'30일 연속',c:'#e0306b'},{id:'s100',k:'st',v:100,n:'100일 연속',c:'#22252b'}];
+const bestSt=p=>Math.max(p.best||0,p.streak||0);
+const hasBadge=(p,b)=>b.k==='xp'?(p.xp||0)>=b.v:bestSt(p)>=b.v;
+const myBadges=p=>BD.filter(b=>hasBadge(p,b));
+function medal(b,on){const lab=b.k==='xp'?(b.v>=1000?b.v/1000+'K':b.v):b.v;
+  return `<svg class="medal" viewBox="0 0 48 56" aria-hidden="true"><path d="M14 2h8l4 14h-8zM34 2h-8l-4 14h8z" fill="${on?(b.k==='xp'?'#2d8cf0':'#e5484d'):'#c9c9c9'}"/><circle cx="24" cy="34" r="19" fill="${on?b.c:'#d9d9d9'}" stroke="${on?'rgba(0,0,0,.18)':'#c4c4c4'}" stroke-width="3"/>${b.k==='st'?`<path d="M24 20s7 6 7 13a7 7 0 0 1-14 0c0-3 2-5 3-6 0 2 1 3 2 3 0-5 2-10 2-10z" fill="${on?'#ffd34d':'#bdbdbd'}" opacity=".9"/>`:''}<text x="24" y="${b.k==='st'?47:40}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="${b.k==='st'?10:13}" fill="${on?'#fff':'#9a9a9a'}">${lab}${b.k==='st'?'일':''}</text></svg>`}
+function pview(p){
+  view='pview';const k=weekKey(),wx=p.wxp&&p.wxp.k===k?p.wxp.v:0,li=lgi(p.xp),ds=Object.values(p.wk||{}).reduce((a,w)=>a+Object.keys(w.done||{}).length,0);
+  app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-friends aria-label="뒤로">✕</button><h1>${esc(p.name)}${p===S?' <span class="chip">나</span>':''}</h1></div>
+  <div class="pvh"><div class="avp">${humanSVG(myHv(p))}</div><div class="pvl" style="--lc:${LG[li].c}">${BADGE(li,'lg')}<b>${LG[li].n}</b><small>${LVN[p.level]} 단계</small></div></div>
+  <div class="tiles4"><div class="st g"><b>${p.xp}</b><small>총 XP</small></div><div class="st o"><b>${wx}</b><small>이번 주 XP</small></div><div class="st r"><b>${p.streak||0}일</b><small>지금 연속</small></div><div class="st"><b>${ds}</b><small>끝낸 레슨</small></div></div>
+  <div class="sec"><h2>배지 <small class="note">${myBadges(p).length}/${BD.length}</small></h2><div class="bdg">${BD.map(b=>{const on=hasBadge(p,b);return `<div class="bdi ${on?'on':''}">${medal(b,on)}<small>${b.n}</small></div>`}).join('')}</div>
+  <p class="note">XP 배지는 XP를 모으면, 연속 배지는 하루도 빠지지 않고 공부하면 받아요. 최고 연속 기록: ${bestSt(p)}일</p></div>
+  ${(p.skins||[]).length?`<div class="sec"><h2>모은 스킨</h2><div class="skl">${p.skins.filter(id=>SK[id]).map(id=>`<div class="bdi on"><span class="mini2">${humanSVG({...myHv(p),wear:id})}</span><small>${SK[id].n}</small></div>`).join('')}</div></div>`:''}</div>`;
+  scrollTo(0,0);
+}
 function friends(){
   view='friends';const k=weekKey();
   const list=ST.profiles.map(p=>({p,x:p.wxp&&p.wxp.k===k?p.wxp.v:0})).sort((a,b)=>b.p.xp-a.p.xp||b.x-a.x);
   const ladder=LG.map((l,i)=>`<div class="lad ${S&&lgi(S.xp)===i?'on':''}" style="--lc:${l.c}">${BADGE(i)}<b>${l.n.replace(' 리그','')}</b><small>${l.x} XP~</small></div>`).reverse().join('');
   app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-home aria-label="닫기">✕</button><h1>리그 · 친구 순위</h1></div>
   <div class="ladder">${ladder}</div>
-  <p class="note" style="margin:0 0 12px">XP를 모으면 뉴브 → 야르 → 에메랄드 → 전설 리그로 올라가요</p>
-  <div class="rank">${list.map((r,i)=>`<div class="rk ${r.p===S?'me2':''}"><b class="no n${i+1}">${i+1}</b>${AV(r.p,'lg')}<div><b>${esc(r.p.name)}${r.p===S?' <span class="chip">나</span>':''}</b><small><span class="lgt" style="color:${LG[lgi(r.p.xp)].d==='#f5b301'?LG[3].c:LG[lgi(r.p.xp)].d}">${LG[lgi(r.p.xp)].n}</span> · 이번 주 ${r.x} XP</small></div><span class="xp">${BADGE(lgi(r.p.xp),'sm')}${r.p.xp}</span></div>`).join('')}</div>
+  <p class="note" style="margin:0 0 12px">XP를 모으면 뉴브 → 야르 → 에메랄드 → 전설 → 마스터 → 프로 리그로 올라가요</p>
+  <div class="rank">${list.map((r,i)=>`<button class="rk ${r.p===S?'me2':''}" data-view="${esc(r.p.id)}"><b class="no n${i+1}">${i+1}</b>${AV(r.p,'lg')}<div><b>${esc(r.p.name)}${r.p===S?' <span class="chip">나</span>':''}</b><small><span class="lgt" style="color:${LGT(lgi(r.p.xp))}">${LG[lgi(r.p.xp)].n}</span> · 이번 주 ${r.x} XP</small></div><span class="xp">${BADGE(lgi(r.p.xp),'sm')}${r.p.xp}</span></button>`).join('')}</div>
+  <p class="note" style="margin:8px 0 0">친구를 누르면 프로필과 배지를 볼 수 있어요</p>
   <div class="sec"><h2>친구 추가하기</h2><p style="margin:0 0 14px;font-weight:700">친구나 형제가 이 기기에서 같이 공부한다면 바로 프로필을 만들어요. ${inClaude?'다른 휴대폰에서 하려면 호카이 앱 링크를 받아 그 휴대폰에서 프로필을 만들면 여기에 함께 나와요.':'순위는 이 휴대폰에 있는 프로필끼리 겨뤄요. 단어장은 부모 설정의 공유 코드로 친구에게 보낼 수 있어요.'}</p>
   <button class="btn red" data-pfriend>+ 친구 프로필 만들기</button></div></div>`;
   scrollTo(0,0);
@@ -808,6 +842,7 @@ app.addEventListener('click',e=>{
   if(e.target.closest('[data-home]')){if(ctl)ctl.abort();home(true)}
   if(e.target.closest('[data-prof]'))profiles();
   if(e.target.closest('[data-closet]'))closet();
+  const pv=e.target.closest('[data-view]');if(pv){const q=ST.profiles.find(x=>x.id===pv.dataset.view);if(q)pview(q)}
   if(e.target.closest('[data-music]'))toggleBgm();
   const cl=e.target.closest('[data-claim]');if(cl&&S&&skinState(S,cl.dataset.claim)==='ready'){S.skins=[...(S.skins||[]),cl.dataset.claim];S.hv={...myHv(S),wear:cl.dataset.claim};sfx('lvl');buzz([40,60,40]);push();closet()}
   const wr=e.target.closest('[data-wear]');if(wr&&S){const id=wr.dataset.wear;if(!id||(S.skins||[]).includes(id)){S.hv={...myHv(S),wear:id};push();closet()}}
