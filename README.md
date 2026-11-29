@@ -12,7 +12,7 @@
 ### 안드로이드: APK로 설치 (진짜 앱처럼 설치돼요)
 
 1. 휴대폰에서 아래 주소를 열어요. 카톡으로 보내 두면 편해요.
-   `https://github.com/<아이디>/hokai/releases/latest/download/hokai.apk`
+   `https://github.com/pdroyals/hokai/releases/latest/download/hokai.apk`
 2. 다운로드가 끝나면 **hokai.apk**를 눌러요.
 3. 처음이면 "이 출처의 앱 설치 허용" 화면이 나와요. Chrome이나 카카오톡에 대해 **허용**을 켜요.
 4. **설치**를 눌러요. Play 프로텍트 경고가 나오면 **무시하고 설치**를 눌러요. Play 스토어 심사를 안 거친 앱이라 나오는 안내예요.
@@ -22,7 +22,7 @@
 
 ### 안드로이드·아이폰: 웹앱으로 설치
 
-1. `https://<아이디>.github.io/hokai/` 주소를 열어요.
+1. `https://pdroyals.github.io/hokai/` 주소를 열어요.
    - 안드로이드는 Chrome으로 열어요.
    - 아이폰은 반드시 Safari로 열어요.
 2. 설치해요.
@@ -42,7 +42,7 @@ index.html 등 웹앱 파일 ──push──▶ GitHub 저장소 (main 브랜�
                 ▼                                     ▼
           GitHub Pages                         GitHub Actions
    저장소 파일을 그대로 웹사이트로 공개        (.github/workflows/android.yml)
-   https://<아이디>.github.io/hokai/            Capacitor로 웹앱을 안드로이드 앱으로 감싸
+   https://pdroyals.github.io/hokai/            Capacitor로 웹앱을 안드로이드 앱으로 감싸
    → 웹앱 설치 주소                             APK를 빌드·서명해서 Releases에 올림
                                               → APK 설치 주소
 ```
@@ -68,7 +68,7 @@ GitHub → **New repository** → 이름 `hokai` → **Public** → Create로 �
 git init -b main
 git add .
 git commit -m "호카이 앱"
-git remote add origin https://github.com/<아이디>/hokai.git
+git remote add origin https://github.com/pdroyals/hokai.git
 git push -u origin main
 ```
 
@@ -79,7 +79,7 @@ git push -u origin main
 - Source: **Deploy from a branch**
 - Branch: `main` / `/(root)` → **Save**
 
-1~2분 뒤에 `https://<아이디>.github.io/hokai/`가 열려요.
+1~2분 뒤에 `https://pdroyals.github.io/hokai/`가 열려요.
 
 ### 3) APK 서명 키 넣기
 
