@@ -169,6 +169,7 @@ body.blue{--red:#2d6fe0;--redd:#1b4fa8;--soft:light-dark(#e7f0fd,#1b2940);--blue
 .okb{display:grid;gap:2px;padding:12px 6px;border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;background:var(--card);min-height:72px}
 .okb b{font-family:Jua;font-weight:400;font-size:19px}.okb small{color:var(--mute);font-weight:800;font-size:12px}
 .okb.on{border-color:var(--ok);background:var(--okbg)}.okb.on b{color:var(--okd)}
+.impok{background:var(--okbg);color:var(--okd);font-weight:900;border-radius:14px;padding:12px;margin:0 0 14px}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
 .wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -605,6 +606,7 @@ function friends(){
 
 /* ---------- 부모 설정 ---------- */
 const enc=o=>'HOKAI:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const decZ=async t=>{t=t.trim().replace(/\s/g,'');if(!t.startsWith('HOKAIZ:'))return dec(t);const bin=Uint8Array.from(atob(t.slice(7)),c=>c.charCodeAt(0));return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text())};
 const dec=t=>{t=t.trim();if(t.startsWith('HOKAI:'))t=decodeURIComponent(escape(atob(t.slice(6).replace(/\s/g,''))));return JSON.parse(t)};
 function settings(){
   view='set';document.body.classList.remove('blue');const k=KEY();
@@ -631,7 +633,7 @@ function settings(){
     if(!ws.length){$('#exmsg').textContent='아직 직접 만든 단어장이 없어요.';return}
     c.value=enc({app:'hokai',weeks:ws});c.hidden=false;c.select();
     try{await navigator.clipboard.writeText(c.value);$('#exmsg').textContent=`단어장 ${ws.length}개 코드를 복사했어요. 카톡에 붙여 넣어 보내세요.`}catch(e){$('#exmsg').textContent='위 코드를 길게 눌러 복사해 주세요.'}};
-  $('#im1').onclick=async()=>{try{const n=await importData(dec($('#imp').value));$('#immsg').textContent=`단어장 ${n.w}개를 가져왔어요!`;$('#imp').value=''}catch(e){$('#immsg').textContent='코드를 읽지 못했어요. 전체를 빠짐없이 붙여 넣었는지 확인해 주세요.'}};
+  $('#im1').onclick=async()=>{try{const n=await importData(await decZ($('#imp').value));$('#immsg').textContent=`단어장 ${n.w}개를 가져왔어요!`;$('#imp').value=''}catch(e){$('#immsg').textContent='코드를 읽지 못했어요. 전체를 빠짐없이 붙여 넣었는지 확인해 주세요.'}};
   const e2=$('#ex2');if(e2)e2.onclick=()=>{const blob=new Blob([JSON.stringify({app:'hokai',weeks:weeks.filter(w=>w!==BUILTIN),profiles:ST.profiles})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hokai-backup.json';document.body.append(a);a.click();a.remove();$('#bkmsg').textContent='백업 파일을 저장했어요.'};
   const f=$('#imf');if(f)f.onchange=async()=>{try{const n=await importData(dec(await f.files[0].text()));$('#bkmsg').textContent=`단어장 ${n.w}개, 프로필 ${n.p}개를 가져왔어요.`}catch(e){$('#bkmsg').textContent='백업 파일을 읽지 못했어요.'}};
 }
@@ -665,6 +667,9 @@ document.addEventListener('keydown',e=>{if(!R||view!=='les'||e.target.tagName===
   if(e.key==='Enter'){if(R.state==='fb'||q&&q.t==='card')next();else check()}
   else if(R.state==='ask'&&q&&q.t==='mc'&&/^[1-4]$/.test(e.key)){const b=document.querySelectorAll('.opt')[e.key-1];if(b)b.click()}});
 rebuild();S?home(true):profiles();
+(async()=>{const h=location.hash;if(!h.startsWith('#hokai='))return;const code=h.slice(7);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  const key='hokai_imp_'+code.length+'_'+code.slice(-24);try{if(localStorage.getItem(key))return}catch(e){}
+  try{const n=await importData(await decZ(code));try{localStorage.setItem(key,'1')}catch(e){}if(!S)ST.pid=null;profiles();const m=document.createElement('p');m.className='impok';m.textContent=`기존 앱에서 프로필 ${n.p}개와 단어장 ${n.w}개를 가져왔어요!`;const e=document.querySelector('.end');if(e)e.prepend(m)}catch(e){}})();
 const use=n=>inClaude?window.claude.use(n).catch(()=>null):Promise.resolve(null);
 use('sample').then(s=>{samp=s||apiSample()});
 if(!inClaude&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
