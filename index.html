@@ -888,7 +888,8 @@ function friends(){
 
 /* ---------- 부모 설정 ---------- */
 const enc=o=>'HOKAI:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-const decZ=async t=>{t=t.trim().replace(/\s/g,'');const ix=t.indexOf('HOKAI');if(ix>0)t=t.slice(ix);if(!t.startsWith('HOKAIZ:'))return dec(t);const bin=Uint8Array.from(atob(t.slice(7)),c=>c.charCodeAt(0));return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text())};
+async function fetchShare(id,k){const r=await fetch(`https://pdroyals.github.io/hokai/t/${id}.bin`,{cache:'no-store'});if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer());const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)),'AES-GCM',false,['decrypt']);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12)))}
+const decZ=async t=>{t=t.trim().replace(/\s/g,'');{const m=t.match(/(?:^|m=)([a-z0-9]{6})\.([A-Za-z0-9]{12})$/);if(m)t=(await fetchShare(m[1],m[2])).trim()}const ix=t.indexOf('HOKAI');if(ix>0)t=t.slice(ix);if(!t.startsWith('HOKAIZ:'))return dec(t);const bin=Uint8Array.from(atob(t.slice(7)),c=>c.charCodeAt(0));return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text())};
 const dec=t=>{t=t.trim();if(t.startsWith('HOKAI:'))t=decodeURIComponent(escape(atob(t.slice(6).replace(/\s/g,''))));return JSON.parse(t)};
 function settings(){
   view='set';document.body.classList.remove('blue');const k=KEY();
@@ -903,7 +904,7 @@ function settings(){
   <button class="btn ghost" id="vtest">들어보기: Hello! Let's study English.</button></div>
   <div class="sec"><h2>단어장 공유 코드</h2><p class="pl">이 코드를 카카오톡 등으로 보내면, 받은 사람이 아래 칸에 붙여 넣어 같은 단어장을 가져와요.</p>
   <button class="btn ghost" id="ex1">단어장 공유 코드 만들기</button><textarea class="in" id="code" readonly hidden></textarea><p class="err" id="exmsg"></p>
-  <textarea class="in" id="imp" placeholder="받은 공유 코드 붙여 넣기 (HOKAI:로 시작)"></textarea><button class="btn" id="im1">코드로 단어장 가져오기</button><p class="err" id="immsg"></p></div>
+  <textarea class="in" id="imp" placeholder="받은 공유 코드나 링크, 짧은 코드(예: ab12cd.XXXXXXXXXXXX) 붙여 넣기"></textarea><button class="btn" id="im1">코드로 단어장 가져오기</button><p class="err" id="immsg"></p></div>
   ${inClaude?'':`<div class="sec"><h2>전체 백업</h2><p class="pl">휴대폰을 바꿀 때 프로필·진도·단어장을 모두 옮겨요.</p><div class="row2"><button class="btn ghost" id="ex2">백업 파일 저장</button><label class="btn ghost filebtn">백업 파일 열기<input type="file" id="imf" accept=".json,.txt,application/json" hidden></label></div><p class="err" id="bkmsg"></p></div>`}</div>`;
   scrollTo(0,0);
   $('#vsel').onchange=e=>{try{localStorage.setItem('hokai_voice',e.target.value)}catch(x){}pickVoice();say("Hello! Let's study English.")};
@@ -957,7 +958,7 @@ document.addEventListener('keydown',e=>{if(!R||view!=='les'||e.target.tagName===
 rebuild();S?home(true):profiles();
 const APP_BUILD=0;
 if(NATIVE()&&APP_BUILD>0)fetch('https://api.github.com/repos/pdroyals/hokai/releases/latest').then(r=>r.json()).then(j=>{const n=+String(j.tag_name||'').replace(/^v1\./,'');if(n>APP_BUILD){const b=document.createElement('a');b.className='upd';b.href='https://github.com/pdroyals/hokai/releases/latest/download/hokai.apk';b.target='_blank';b.rel='noopener';b.textContent=`새 버전(v1.${n})이 나왔어요! 눌러서 받고 설치하세요`;document.body.append(b)}}).catch(()=>{});
-(async()=>{const h=location.hash;if(!h.startsWith('#hokai='))return;const code=h.slice(7);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+(async()=>{const h=location.hash;if(!h.startsWith('#hokai=')&&!h.startsWith('#m='))return;const code=h.startsWith('#m=')?h.slice(1):h.slice(7);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   const key='hokai_imp_'+code.length+'_'+code.slice(-24);try{if(localStorage.getItem(key))return}catch(e){}
   try{const n=await importData(await decZ(code));try{localStorage.setItem(key,'1')}catch(e){}if(!S)ST.pid=null;profiles();const m=document.createElement('p');m.className='impok';m.textContent=`기존 앱에서 프로필 ${n.p}개와 단어장 ${n.w}개를 가져왔어요!`;const e=document.querySelector('.end');if(e)e.prepend(m)}catch(e){}})();
 const use=n=>inClaude?window.claude.use(n).catch(()=>null):Promise.resolve(null);
