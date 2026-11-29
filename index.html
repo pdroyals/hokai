@@ -183,6 +183,7 @@ body.blue{--red:#2d6fe0;--redd:#1b4fa8;--soft:light-dark(#e7f0fd,#1b2940);--blue
 .okc{background:var(--okbg);color:var(--okd)}
 .lgc.clo .mini{width:48px;height:48px;flex:none;display:block;border-radius:50%;overflow:hidden}.lgc.clo.has{background:light-dark(#fff8e1,#3a3010)}
 .lgc.clo b{color:var(--goldd)}
+.upd{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:block;text-align:center;background:var(--gold);color:#3a2a00;font-weight:900;padding:14px;border-radius:16px;box-shadow:0 5px 0 var(--goldd);text-decoration:none}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
 .wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -758,6 +759,8 @@ document.addEventListener('keydown',e=>{if(!R||view!=='les'||e.target.tagName===
   if(e.key==='Enter'){if(R.state==='fb'||q&&q.t==='card')next();else check()}
   else if(R.state==='ask'&&q&&q.t==='mc'&&/^[1-4]$/.test(e.key)){const b=document.querySelectorAll('.opt')[e.key-1];if(b)b.click()}});
 rebuild();S?home(true):profiles();
+const APP_BUILD=0;
+if(NATIVE()&&APP_BUILD>0)fetch('https://api.github.com/repos/pdroyals/hokai/releases/latest').then(r=>r.json()).then(j=>{const n=+String(j.tag_name||'').replace(/^v1\./,'');if(n>APP_BUILD){const b=document.createElement('a');b.className='upd';b.href='https://github.com/pdroyals/hokai/releases/latest/download/hokai.apk';b.target='_blank';b.rel='noopener';b.textContent=`새 버전(v1.${n})이 나왔어요! 눌러서 받고 설치하세요`;document.body.append(b)}}).catch(()=>{});
 (async()=>{const h=location.hash;if(!h.startsWith('#hokai='))return;const code=h.slice(7);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   const key='hokai_imp_'+code.length+'_'+code.slice(-24);try{if(localStorage.getItem(key))return}catch(e){}
   try{const n=await importData(await decZ(code));try{localStorage.setItem(key,'1')}catch(e){}if(!S)ST.pid=null;profiles();const m=document.createElement('p');m.className='impok';m.textContent=`기존 앱에서 프로필 ${n.p}개와 단어장 ${n.w}개를 가져왔어요!`;const e=document.querySelector('.end');if(e)e.prepend(m)}catch(e){}})();

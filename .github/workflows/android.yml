@@ -32,6 +32,8 @@ jobs:
         run: |
           mkdir -p app/www
           cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png apple-touch-icon.png app/www/
+          sed -i "s/const APP_BUILD=0;/const APP_BUILD=${{ github.run_number }};/" app/www/index.html
+          grep -q "const APP_BUILD=${{ github.run_number }};" app/www/index.html
 
       - name: Capacitor 안드로이드 프로젝트 만들기
         working-directory: app
