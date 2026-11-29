@@ -185,6 +185,13 @@ body.blue{--red:#2d6fe0;--redd:#1b4fa8;--soft:light-dark(#e7f0fd,#1b2940);--blue
 .lgc.clo b{color:var(--goldd)}
 .upd{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:block;text-align:center;background:var(--gold);color:#3a2a00;font-weight:900;padding:14px;border-radius:16px;box-shadow:0 5px 0 var(--goldd);text-decoration:none}
 .fr.off{opacity:.45}.fr.off svg{opacity:.6}
+.hero{position:relative;overflow:hidden}.hero>.scene{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.hero>.hbar,.hero>.hin,.hero>.stats{position:relative;z-index:1}
+.hero.scn .pill,.hero.scn .me,.hero.scn .fr,.hero.scn .lv{background:rgba(0,0,0,.32);backdrop-filter:blur(2px)}
+.flake{animation:fall linear infinite}@keyframes fall{to{transform:translateY(260px)}}
+.bat{animation:flap .5s ease-in-out infinite alternate}@keyframes flap{to{transform:scaleY(.4)}}
+.wave{animation:drift 4s linear infinite}.wave.w2{animation-duration:6s;animation-direction:reverse}@keyframes drift{to{transform:translateX(40px)}}
+.cloud{animation:cdrift 24s linear infinite}@keyframes cdrift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
 .wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -448,11 +455,11 @@ function songNotes(k){
 }
 const bgmKey=()=>['xmas','halloween','summer'].find(k=>seasonOpen(k))||'day';
 let bgm=null,bgmOn=(()=>{try{return localStorage.getItem('hokai_music')!=='off'}catch(e){return true}})(),bgmStarted=false;
-function bgmVol(){if(bgm)bgm.volume=view==='les'?.12:.22}
-function startBgm(){if(!bgmOn)return;try{if(!bgm){const{N,len}=songNotes(bgmKey());bgm=new Audio(renderWav(N,len));bgm.loop=true}bgmVol();const pr=bgm.play();bgmStarted=true;if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
+function bgmVol(){if(!bgm)return;bgm.volume=.22;if(view==='les'||view==='end')bgm.pause();else if(bgmOn&&bgmStarted&&bgm.paused)bgm.play().catch(()=>{})}
+function startBgm(){if(!bgmOn)return;try{if(!bgm){const{N,len}=songNotes(bgmKey());bgm=new Audio(renderWav(N,len));bgm.loop=true}bgmStarted=true;bgm.volume=.22;if(view==='les'||view==='end')return;const pr=bgm.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
 function toggleBgm(){bgmOn=!bgmOn;try{localStorage.setItem('hokai_music',bgmOn?'on':'off')}catch(e){}if(bgmOn)startBgm();else if(bgm)bgm.pause();const b=document.querySelector('[data-music]');if(b){b.classList.toggle('off',!bgmOn);b.setAttribute('aria-label',bgmOn?'음악 끄기':'음악 켜기')}}
 document.addEventListener('pointerdown',()=>{if(!bgmStarted)setTimeout(startBgm,30)},true);
-document.addEventListener('visibilitychange',()=>{if(!bgm)return;if(document.hidden)bgm.pause();else if(bgmOn&&bgmStarted)bgm.play().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(!bgm)return;if(document.hidden)bgm.pause();else if(bgmOn&&bgmStarted&&view!=='les'&&view!=='end')bgm.play().catch(()=>{})});
 const MUSIC='<svg viewBox="0 0 24 24"><path fill="#fff" d="M9 3v11.6A3.5 3.5 0 1 0 11 18V8h6V3H9z"/></svg>';
 function tone(ok){sfx(ok?'ok':'bad')}
 setTimeout(()=>{try{SFXC['ok'+okStyle()+'0']=renderWav(spec('ok',1));SFXC.bad0=renderWav(spec('bad',1))}catch(e){}},300);
@@ -479,12 +486,31 @@ const L=[
 {id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>{const k=['ko','en','pos','syn','def','sen','tiles','type'];const q=shuf([...W,...W]).slice(0,Math.min(14,W.length*2)).map((x,i)=>G[k[i%k.length]](x));return[match(shuf(W).slice(0,5),'ko'),...shuf(q)]}}];
 const weak=()=>W.filter(x=>(P().miss[x.w]||0)>0).sort((a,b)=>P().miss[b.w]-P().miss[a.w]);
 let R=null;
+
+/* ---------- 계절 배경 ---------- */
+const rnd=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
+function sceneSVG(k){
+  const W=400,H=230;let g='';
+  if(k==='xmas'){g=`<defs><linearGradient id="sgx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14224f"/><stop offset="1" stop-color="#3a5ba8"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sgx)"/>`+
+    Array.from({length:18},(_,i)=>`<circle cx="${rnd(i,1)*W|0}" cy="${rnd(i,2)*120|0}" r="${rnd(i,3)*1.2+.5}" fill="#fff" opacity=".7"/>`).join('')+
+    `<path d="M0 200 Q100 182 200 196 T400 190 V230 H0Z" fill="#eef4ff"/><g fill="#1f7a4a"><path d="M18 205 L38 150 L58 205Z"/><path d="M24 178 L38 138 L52 178Z"/><path d="M350 200 L368 156 L386 200Z"/></g><circle cx="38" cy="136" r="4" fill="#f5b301"/>`+
+    Array.from({length:28},(_,i)=>`<circle class="flake" cx="${rnd(i,4)*W|0}" cy="${-10-rnd(i,5)*40|0}" r="${(rnd(i,6)*2+1.4).toFixed(1)}" fill="#fff" style="animation-duration:${(6+rnd(i,7)*6).toFixed(1)}s;animation-delay:-${(rnd(i,8)*10).toFixed(1)}s"/>`).join('')}
+  else if(k==='halloween'){g=`<defs><linearGradient id="sgh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#160c2a"/><stop offset="1" stop-color="#4a2670"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sgh)"/><circle cx="330" cy="58" r="36" fill="#ffe9a8"/><circle cx="318" cy="50" r="6" fill="#f3d98a"/><circle cx="342" cy="70" r="4" fill="#f3d98a"/>`+
+    `<path d="M0 205 Q60 180 130 200 T260 192 T400 200 V230 H0Z" fill="#120a20"/><g fill="#120a20"><rect x="300" y="176" width="22" height="28" rx="11"/><path d="M60 200 V150 M60 168 L46 154 M60 160 L74 148" stroke="#120a20" stroke-width="4"/></g>`+
+    [[110,205],[150,208]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${14-i*3}" ry="${11-i*2}" fill="#f28b1e"/><path d="M${x-5} ${y-3}l3 4h-6zM${x+5} ${y-3}l3 4h-6zM${x-6} ${y+3}q6 4 12 0" fill="#2b1500"/><rect x="${x-1.5}" y="${y-14+i*2}" width="3" height="5" fill="#2fa84f"/>`).join('')+
+    Array.from({length:5},(_,i)=>`<g class="bat" style="animation-delay:-${(rnd(i,9)*3).toFixed(1)}s;transform-origin:${(60+rnd(i,10)*280)|0}px ${(30+rnd(i,11)*90)|0}px"><path d="M${(60+rnd(i,10)*280)|0} ${(30+rnd(i,11)*90)|0} q-8 -8 -16 -2 q4 2 6 6 q4 -4 10 -4 q6 0 10 4 q2 -4 6 -6 q-8 -6 -16 2z" fill="#0b0614"/></g>`).join('')}
+  else if(k==='summer'){g=`<defs><linearGradient id="sgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cc6ff"/><stop offset="1" stop-color="#bfeaff"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sgs)"/><circle cx="340" cy="44" r="26" fill="#ffd34d"/><circle cx="340" cy="44" r="36" fill="#ffd34d" opacity=".25"/>`+
+    `<rect y="150" width="${W}" height="50" fill="#1e8fd6"/><g class="wave"><path d="M-40 156 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/></g><g class="wave w2"><path d="M-40 176 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".5"/></g>`+
+    `<path d="M0 196 Q120 186 220 194 T400 190 V230 H0Z" fill="#f5d58b"/><path d="M40 200 Q46 160 34 128" stroke="#8b5a3c" stroke-width="7" fill="none" stroke-linecap="round"/><g fill="#2fa84f"><path d="M34 128 q-26 -6 -36 10 q20 -8 36 -10z"/><path d="M34 128 q20 -16 40 -4 q-22 -2 -40 4z"/><path d="M34 128 q-6 -22 10 -32 q-4 18 -10 32z"/><path d="M34 128 q26 4 30 22 q-12 -14 -30 -22z"/></g><circle cx="300" cy="204" r="11" fill="#fff"/><path d="M289 204 a11 11 0 0 1 22 0z" fill="#e5484d"/><path d="M300 193 v22" stroke="#2d8cf0" stroke-width="3"/>`}
+  else{g=`<rect width="${W}" height="${H}" fill="var(--red)"/>`+[[60,40,1],[250,70,1.3],[360,30,.8]].map(([x,y,sc],i)=>`<g class="cloud" style="animation-delay:-${i*7}s"><g transform="translate(${x} ${y}) scale(${sc})" fill="#fff" opacity=".18"><circle cx="0" cy="10" r="14"/><circle cx="16" cy="4" r="18"/><circle cx="34" cy="10" r="13"/><rect x="0" y="10" width="34" height="14"/></g></g>`).join('')}
+  return `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
+}
 function home(top){
   if(!S)return profiles();
   view='home';bgmVol();R=null;document.body.classList.toggle('blue',S.level==='blue');
   const empty=!W.length,pr=empty?{done:{},miss:{}}:P(),next=L.findIndex(l=>!pr.done[l.id]),wk=empty?[]:weak(),nd=L.filter(l=>pr.done[l.id]).length;
   const off=[0,60,90,60,0,-60,-90,-60];
-  app.innerHTML=`<div class="hero"><div class="hbar"><button class="me" data-prof aria-label="프로필 바꾸기">${AV(S)}${esc(S.name)}</button><div class="hr"><button class="fr ${bgmOn?'':'off'}" data-music aria-label="${bgmOn?'음악 끄기':'음악 켜기'}">${MUSIC}</button><button class="fr" data-friends aria-label="친구 순위">${TROPHY}</button><div class="lv" role="group" aria-label="단계">${['red','blue'].map(l=>`<button data-lv="${l}" class="${S.level===l?'on':''}">${LVN[l]}</button>`).join('')}</div></div></div><div class="hin">${PANDA()}<div class="bubble">${esc(S.name)}, ${empty?'사진으로 단어장을 만들어 볼까요?':nd===L.length?'모든 레슨 완료! 모의고사를 또 풀어 봐요':nd?'좋아요! 다음 레슨으로 가볼까요?':`안녕! 단어 ${W.length}개, 같이 정복해요!`}<small>${esc(wkTitle())}</small></div></div>
+  const sk=bgmKey();app.innerHTML=`<div class="hero ${sk==='day'?'':'scn'}">${sceneSVG(sk)}<div class="hbar"><button class="me" data-prof aria-label="프로필 바꾸기">${AV(S)}${esc(S.name)}</button><div class="hr"><button class="fr ${bgmOn?'':'off'}" data-music aria-label="${bgmOn?'음악 끄기':'음악 켜기'}">${MUSIC}</button><button class="fr" data-friends aria-label="친구 순위">${TROPHY}</button><div class="lv" role="group" aria-label="단계">${['red','blue'].map(l=>`<button data-lv="${l}" class="${S.level===l?'on':''}">${LVN[l]}</button>`).join('')}</div></div></div><div class="hin">${PANDA()}<div class="bubble">${esc(S.name)}, ${empty?'사진으로 단어장을 만들어 볼까요?':nd===L.length?'모든 레슨 완료! 모의고사를 또 풀어 봐요':nd?'좋아요! 다음 레슨으로 가볼까요?':`안녕! 단어 ${W.length}개, 같이 정복해요!`}<small>${esc(wkTitle())}</small></div></div>
   <div class="stats"><span class="pill">${FIRE}${S.streak||0}일 연속</span><span class="pill">${STAR}${S.xp} XP</span><span class="pill">레슨 ${nd}/${L.length}</span></div></div>
   <div class="wrap"><div class="weeks">${lvWeeks().map(w=>`<button class="wk ${w.id===cur?'on':''}" data-wk="${esc(w.id)}">${esc(w.title)}</button>`).join('')}${lvWeeks().length>1?`<button class="wk ${cur==='all'?'on':''}" data-wk="all">전체 복습</button>`:''}<button class="wk add" data-add>+ 새 단어장 (사진)</button></div>
   ${(()=>{const i=lgi(S.xp),nx=LG[i+1],pc=nx?Math.round((S.xp-LG[i].x)/(nx.x-LG[i].x)*100):100;return `<button class="lgc" data-friends style="--lc:${LG[i].c}">${BADGE(i)}<span><b>${LG[i].n}</b><small>${nx?`${nx.n}까지 ${nx.x-S.xp} XP`:'최고 리그예요!'}</small><i class="lgb"><i style="width:${pc}%"></i></i></span></button>`})()}
