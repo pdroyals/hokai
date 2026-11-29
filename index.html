@@ -888,7 +888,7 @@ function friends(){
 
 /* ---------- 부모 설정 ---------- */
 const enc=o=>'HOKAI:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-const decZ=async t=>{t=t.trim().replace(/\s/g,'');if(!t.startsWith('HOKAIZ:'))return dec(t);const bin=Uint8Array.from(atob(t.slice(7)),c=>c.charCodeAt(0));return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text())};
+const decZ=async t=>{t=t.trim().replace(/\s/g,'');const ix=t.indexOf('HOKAI');if(ix>0)t=t.slice(ix);if(!t.startsWith('HOKAIZ:'))return dec(t);const bin=Uint8Array.from(atob(t.slice(7)),c=>c.charCodeAt(0));return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text())};
 const dec=t=>{t=t.trim();if(t.startsWith('HOKAI:'))t=decodeURIComponent(escape(atob(t.slice(6).replace(/\s/g,''))));return JSON.parse(t)};
 function settings(){
   view='set';document.body.classList.remove('blue');const k=KEY();
