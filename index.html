@@ -184,6 +184,7 @@ body.blue{--red:#2d6fe0;--redd:#1b4fa8;--soft:light-dark(#e7f0fd,#1b2940);--blue
 .lgc.clo .mini{width:48px;height:48px;flex:none;display:block;border-radius:50%;overflow:hidden}.lgc.clo.has{background:light-dark(#fff8e1,#3a3010)}
 .lgc.clo b{color:var(--goldd)}
 .upd{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:block;text-align:center;background:var(--gold);color:#3a2a00;font-weight:900;padding:14px;border-radius:16px;box-shadow:0 5px 0 var(--goldd);text-decoration:none}
+.fr.off{opacity:.45}.fr.off svg{opacity:.6}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
 .wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -387,11 +388,13 @@ function spec(kind,k){const N=[],n=(type,f,t,v,d)=>N.push({type,f,t,v,d});
     if(lv){hit([784],0,.5,.08);hit([988],.11,.5,.08);hit([1047,1319,1568],.24,.45,.38);n('noise',0,.24,.12,.18);[2637,3136,3951,4699].forEach((f,i)=>n('glock',f,.32+i*.07,.05,.12))}
     else{hit([784],0,.5,.08);hit([1047,1319,1568],.13,.45,.3);n('noise',0,.13,.1,.14);[3136,3951].forEach((f,i)=>n('glock',f,.22+i*.08,.045,.1))}}
   return N}
-function renderWav(N){
-  const tail=.45,len=Math.ceil((Math.max(...N.map(x=>x.t+Math.min(2,x.d*5)))+tail)*SR),buf=new Float32Array(len),TAU=2*Math.PI;
-  for(const x of N){const s0=Math.floor(x.t*SR),cnt=Math.ceil(Math.min(2,x.d*5)*SR);let ph=0;
-    for(let i=0;i<cnt&&s0+i<len;i++){const t=i/SR;let v;
-      if(x.type==='noise'){const a=Math.min(1,t/.004);v=a*(Math.random()*2-1)*Math.exp(-t/x.d)}
+function renderWav(N,loop){
+  const tail=.45,len=loop?Math.round(loop*SR):Math.ceil((Math.max(...N.map(x=>x.t+Math.min(2,x.d*5)))+tail)*SR),buf=new Float32Array(len),TAU=2*Math.PI;
+  for(const x of N){const s0=Math.floor(x.t*SR),cnt=Math.ceil((x.type==='wave'||x.type==='ghost'?x.d:Math.min(2,x.d*5))*SR);let ph=0;
+    for(let i=0;i<cnt&&(loop||s0+i<len);i++){const t=i/SR;let v;
+      if(x.type==='wave'){const a=Math.sin(Math.PI*Math.min(1,t/(x.d)));v=a*a*(Math.random()*2-1)}
+      else if(x.type==='ghost'){const f=x.f*(1-.25*t/x.d)*(1+.02*Math.sin(TAU*6*t));ph+=f/SR;v=Math.sin(Math.PI*Math.min(1,t/x.d))*Math.sin(TAU*ph)}
+      else if(x.type==='noise'){const a=Math.min(1,t/.004);v=a*(Math.random()*2-1)*Math.exp(-t/x.d)}
       else if(x.type==='plop'){const f=x.f*(1+.09*Math.exp(-t/.014));ph+=f/SR;const a=Math.min(1,t/.0015);v=a*(Math.sin(TAU*ph)+.22*Math.sin(TAU*2*ph)*Math.exp(-t/(x.d*.5)))*Math.exp(-t/x.d)}
       else if(x.type==='glock'){const a=Math.min(1,t/.001);v=a*(Math.sin(TAU*x.f*t)+.35*Math.sin(TAU*2*x.f*t)*Math.exp(-t/(x.d*.5))+.12*Math.sin(TAU*3*x.f*t)*Math.exp(-t/(x.d*.3)))*Math.exp(-t/x.d)}
       else if(x.type==='soft'){const a=Math.min(1,t/.005),vib=1+.003*Math.sin(TAU*5.5*t);v=a*(Math.sin(TAU*x.f*vib*t)+.16*Math.sin(TAU*2*x.f*t)+.04*Math.sin(TAU*3*x.f*t))*Math.exp(-t/x.d)}
@@ -399,23 +402,58 @@ function renderWav(N){
       else if(x.type==='bell'){const a=Math.min(1,t/.004),I=1.8*Math.exp(-t/(x.d*.4));v=a*Math.sin(TAU*x.f*t+I*Math.sin(TAU*x.f*2.01*t))*Math.exp(-t/x.d)}
       else if(x.type==='boop'){const f=x.f*(1-.1*Math.min(1,t/.12));ph+=f/SR;const a=Math.min(1,t/.008);v=a*(Math.sin(TAU*ph)+.18*Math.sin(TAU*2*ph))*Math.exp(-t/x.d)}
       else{const f=x.f*Math.pow(2.3,Math.min(1,t/.07));ph+=f/SR;const a=Math.min(1,t/.003);v=a*Math.sin(TAU*ph)*Math.exp(-t/x.d)}
-      buf[s0+i]+=v*x.v}}
+      buf[loop?(s0+i)%len:s0+i]+=v*x.v}}
   // soft room: 3 comb filters + mix
   const out=new Float32Array(len),D=[.0297,.0371,.0411].map(d=>Math.floor(d*SR));
   const combs=D.map(()=>new Float32Array(len));
-  for(let i=0;i<len;i++){let r=0;D.forEach((d,j)=>{const c=combs[j];c[i]=buf[i]+(i>=d?c[i-d]*.62:0);r+=c[i]});out[i]=buf[i]+r*.08}
+  for(let i=0;i<len;i++){if(loop){out[i]=buf[i];continue}let r=0;D.forEach((d,j)=>{const c=combs[j];c[i]=buf[i]+(i>=d?c[i-d]*.62:0);r+=c[i]});out[i]=buf[i]+r*.08}
   // gentle low-pass + normalize
   const lpA=N.some(x=>x.type==='glock'||x.type==='plop')?.62:.38;let pk=0,y=0;for(let i=0;i<len;i++){y+=lpA*(out[i]-y);out[i]=y;pk=Math.max(pk,Math.abs(y))}
   const g=pk>0?.85/pk:1,fade=Math.floor(.03*SR);
   const dv=new DataView(new ArrayBuffer(44+len*2)),ws=(o,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(o+i,t.charCodeAt(i))};
   ws(0,'RIFF');dv.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,SR,true);dv.setUint32(28,SR*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);ws(36,'data');dv.setUint32(40,len*2,true);
-  for(let i=0;i<len;i++){const f=i>len-fade?(len-i)/fade:1;dv.setInt16(44+i*2,Math.max(-1,Math.min(1,out[i]*g*f))*32000,true)}
+  for(let i=0;i<len;i++){const f=!loop&&i>len-fade?(len-i)/fade:1;dv.setInt16(44+i*2,Math.max(-1,Math.min(1,out[i]*g*f))*32000,true)}
   return URL.createObjectURL(new Blob([dv],{type:'audio/wav'}));
 }
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function sfx(kind,combo){try{const c=Math.min(combo||0,6),key=kind+(kind==='ok'?okStyle():'')+c,k=Math.pow(2,c/12);
   const url=SFXC[key]||(SFXC[key]=renderWav(spec(kind,k)));const a=new Audio(url);a.volume=1;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});
 }catch(e){}}
+
+/* ---------- 배경 음악 (계절별) ---------- */
+const NOTE={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+const nf=n=>{const m=n.match(/^([A-G]#?)(\d)$/);return 440*Math.pow(2,(NOTE[m[1]]+12*(+m[2]+1)-69)/12)};
+const seq=str=>{let t=0;return str.trim().split(/\s+/).map(x=>{const[n,b]=x.split(':');const o={f:nf(n),t,b:+b};t+=+b;return o})};
+const SONGS={
+  xmas:{name:'징글벨',bpm:140,mel:'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1 F5:1 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4',
+    bass:['C3','C3','C3','C3','F2','C3','G2','G2','C3','C3','C3','C3','F2','C3','G2','C3'],tone:'glock',bell:1},
+  halloween:{name:'으스스한 밤',bpm:88,mel:'A4:1 C5:1 E5:1 D#5:1 E5:1 C5:1 A4:2 G4:1 A#4:1 D5:1 C#5:1 D5:1 A#4:1 G4:2 F4:1 A4:1 C5:1 B4:1 A#4:1 A4:1 G#4:1 A4:1 E4:1 G#4:1 B4:1 D5:1 C5:1 B4:1 A4:2',
+    bass:['A2','A2','G2','G2','F2','F2','E2','E2'],tone:'bell',ghost:1},
+  summer:{name:'바닷가',bpm:112,mel:'C5:1 A4:.5 C5:.5 D5:1 C5:1 F5:1.5 D5:.5 C5:1 A4:1 G4:1 A4:.5 C5:.5 A4:1 G4:1 F4:1 G4:1 A4:2 C5:1 A4:.5 C5:.5 D5:1 C5:1 F5:1.5 G5:.5 F5:1 D5:1 C5:1 D5:.5 C5:.5 A4:1 G4:1 F4:4',
+    bass:['F2','D2','A#2','C3','F2','D2','A#2','F2'],tone:'plop',waves:1},
+  day:{name:'오늘도 공부',bpm:120,mel:'C5:1 E5:1 G5:1 E5:1 F5:1 A5:1 G5:2 E5:1 G5:1 C6:1 B5:1 A5:1 G5:1 E5:2 F5:1 E5:1 D5:1 E5:1 F5:1 G5:1 A5:2 G5:1 E5:1 D5:1 B4:1 C5:4',
+    bass:['C3','F2','C3','A2','F2','F2','G2','C3'],tone:'plop'}};
+function songNotes(k){
+  const S0=SONGS[k],q=60/S0.bpm,N=[],n=(type,f,t,v,d)=>N.push({type,f,t,v,d}),mel=seq(S0.mel),bars=S0.bass.length,len=bars*4*q;
+  mel.forEach(o=>{const d=Math.max(.12,o.b*q*.55);n(S0.tone,o.f,o.t*q,k==='halloween'?.22:.32,d);n('soft',o.f/2,o.t*q,.1,d*.8)});
+  S0.bass.forEach((r,i)=>{const f=nf(r),t0=i*4*q;
+    if(k==='xmas'){[0,2].forEach(b=>n('soft',f,t0+b*q,.34,q*.5));[1,3].forEach(b=>n('soft',f*1.5,t0+b*q,.22,q*.4))}
+    else if(k==='summer'){n('soft',f,t0,.34,q*.9);n('soft',f,t0+2.5*q,.26,q*.5);[1,1.5,3,3.5].forEach(b=>{n('plop',f*4,t0+b*q,.06,.06);n('plop',f*5,t0+b*q,.05,.06)})}
+    else if(k==='halloween'){n('soft',f,t0,.36,q*2.5);n('soft',f,t0+2*q,.28,q*1.5);n('soft',f*1.5,t0+q,.1,q*.8)}
+    else{n('soft',f,t0,.32,q*.8);n('soft',f*1.5,t0+2*q,.22,q*.6);n('plop',f*4,t0+q,.05,.08);n('plop',f*4,t0+3*q,.05,.08)}});
+  if(S0.bell)for(let b=0;b<bars*4;b++)n('noise',0,b*q+(b%2?q*.5:0),.035,.025);
+  if(S0.waves)for(let i=0;i<bars;i+=2)n('wave',0,i*4*q,.045,8*q);
+  if(S0.ghost){n('ghost',880,3*4*q+q,.06,2.6*q);n('ghost',990,7*4*q+q,.06,2.6*q)}
+  return{N,len};
+}
+const bgmKey=()=>['xmas','halloween','summer'].find(k=>seasonOpen(k))||'day';
+let bgm=null,bgmOn=(()=>{try{return localStorage.getItem('hokai_music')!=='off'}catch(e){return true}})(),bgmStarted=false;
+function bgmVol(){if(bgm)bgm.volume=view==='les'?.12:.22}
+function startBgm(){if(!bgmOn)return;try{if(!bgm){const{N,len}=songNotes(bgmKey());bgm=new Audio(renderWav(N,len));bgm.loop=true}bgmVol();const pr=bgm.play();bgmStarted=true;if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
+function toggleBgm(){bgmOn=!bgmOn;try{localStorage.setItem('hokai_music',bgmOn?'on':'off')}catch(e){}if(bgmOn)startBgm();else if(bgm)bgm.pause();const b=document.querySelector('[data-music]');if(b){b.classList.toggle('off',!bgmOn);b.setAttribute('aria-label',bgmOn?'음악 끄기':'음악 켜기')}}
+document.addEventListener('pointerdown',()=>{if(!bgmStarted)setTimeout(startBgm,30)},true);
+document.addEventListener('visibilitychange',()=>{if(!bgm)return;if(document.hidden)bgm.pause();else if(bgmOn&&bgmStarted)bgm.play().catch(()=>{})});
+const MUSIC='<svg viewBox="0 0 24 24"><path fill="#fff" d="M9 3v11.6A3.5 3.5 0 1 0 11 18V8h6V3H9z"/></svg>';
 function tone(ok){sfx(ok?'ok':'bad')}
 setTimeout(()=>{try{SFXC['ok'+okStyle()+'0']=renderWav(spec('ok',1));SFXC.bad0=renderWav(spec('bad',1))}catch(e){}},300);
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
@@ -443,10 +481,10 @@ const weak=()=>W.filter(x=>(P().miss[x.w]||0)>0).sort((a,b)=>P().miss[b.w]-P().m
 let R=null;
 function home(top){
   if(!S)return profiles();
-  view='home';R=null;document.body.classList.toggle('blue',S.level==='blue');
+  view='home';bgmVol();R=null;document.body.classList.toggle('blue',S.level==='blue');
   const empty=!W.length,pr=empty?{done:{},miss:{}}:P(),next=L.findIndex(l=>!pr.done[l.id]),wk=empty?[]:weak(),nd=L.filter(l=>pr.done[l.id]).length;
   const off=[0,60,90,60,0,-60,-90,-60];
-  app.innerHTML=`<div class="hero"><div class="hbar"><button class="me" data-prof aria-label="프로필 바꾸기">${AV(S)}${esc(S.name)}</button><div class="hr"><button class="fr" data-friends aria-label="친구 순위">${TROPHY}</button><div class="lv" role="group" aria-label="단계">${['red','blue'].map(l=>`<button data-lv="${l}" class="${S.level===l?'on':''}">${LVN[l]}</button>`).join('')}</div></div></div><div class="hin">${PANDA()}<div class="bubble">${esc(S.name)}, ${empty?'사진으로 단어장을 만들어 볼까요?':nd===L.length?'모든 레슨 완료! 모의고사를 또 풀어 봐요':nd?'좋아요! 다음 레슨으로 가볼까요?':`안녕! 단어 ${W.length}개, 같이 정복해요!`}<small>${esc(wkTitle())}</small></div></div>
+  app.innerHTML=`<div class="hero"><div class="hbar"><button class="me" data-prof aria-label="프로필 바꾸기">${AV(S)}${esc(S.name)}</button><div class="hr"><button class="fr ${bgmOn?'':'off'}" data-music aria-label="${bgmOn?'음악 끄기':'음악 켜기'}">${MUSIC}</button><button class="fr" data-friends aria-label="친구 순위">${TROPHY}</button><div class="lv" role="group" aria-label="단계">${['red','blue'].map(l=>`<button data-lv="${l}" class="${S.level===l?'on':''}">${LVN[l]}</button>`).join('')}</div></div></div><div class="hin">${PANDA()}<div class="bubble">${esc(S.name)}, ${empty?'사진으로 단어장을 만들어 볼까요?':nd===L.length?'모든 레슨 완료! 모의고사를 또 풀어 봐요':nd?'좋아요! 다음 레슨으로 가볼까요?':`안녕! 단어 ${W.length}개, 같이 정복해요!`}<small>${esc(wkTitle())}</small></div></div>
   <div class="stats"><span class="pill">${FIRE}${S.streak||0}일 연속</span><span class="pill">${STAR}${S.xp} XP</span><span class="pill">레슨 ${nd}/${L.length}</span></div></div>
   <div class="wrap"><div class="weeks">${lvWeeks().map(w=>`<button class="wk ${w.id===cur?'on':''}" data-wk="${esc(w.id)}">${esc(w.title)}</button>`).join('')}${lvWeeks().length>1?`<button class="wk ${cur==='all'?'on':''}" data-wk="all">전체 복습</button>`:''}<button class="wk add" data-add>+ 새 단어장 (사진)</button></div>
   ${(()=>{const i=lgi(S.xp),nx=LG[i+1],pc=nx?Math.round((S.xp-LG[i].x)/(nx.x-LG[i].x)*100):100;return `<button class="lgc" data-friends style="--lc:${LG[i].c}">${BADGE(i)}<span><b>${LG[i].n}</b><small>${nx?`${nx.n}까지 ${nx.x-S.xp} XP`:'최고 리그예요!'}</small><i class="lgb"><i style="width:${pc}%"></i></i></span></button>`})()}
@@ -463,7 +501,7 @@ function start(id){
   R={id,qs,i:0,hearts:5,ok:0,n:0,wrong:new Set(),state:'ask',combo:0};draw();
 }
 function draw(){
-  view='les';const q=R.qs[R.i];R.ready=()=>false;R.judge=null;
+  view='les';const q=R.qs[R.i];bgmVol();R.ready=()=>false;R.judge=null;
   app.innerHTML=`<div class="les"><div class="top"><button class="x" data-home aria-label="그만하기">✕</button><div class="bar"><i style="width:${R.i/R.qs.length*100}%"></i></div><div class="hearts">${HEART}<b id="hc">${R.hearts}</b></div></div><div class="q" id="q"></div><div class="foot" id="foot"></div></div>`;
   B[q.t](q,$('#q'));foot();
 }
@@ -744,6 +782,7 @@ app.addEventListener('click',e=>{
   if(e.target.closest('[data-home]')){if(ctl)ctl.abort();home(true)}
   if(e.target.closest('[data-prof]'))profiles();
   if(e.target.closest('[data-closet]'))closet();
+  if(e.target.closest('[data-music]'))toggleBgm();
   const cl=e.target.closest('[data-claim]');if(cl&&S&&skinState(S,cl.dataset.claim)==='ready'){S.skins=[...(S.skins||[]),cl.dataset.claim];S.hv={...myHv(S),wear:cl.dataset.claim};sfx('lvl');buzz([40,60,40]);push();closet()}
   const wr=e.target.closest('[data-wear]');if(wr&&S){const id=wr.dataset.wear;if(!id||(S.skins||[]).includes(id)){S.hv={...myHv(S),wear:id};push();closet()}}
   if(e.target.closest('[data-set]'))settings();
