@@ -202,6 +202,18 @@ button.rk{width:100%;text-align:left;font:inherit;color:inherit}
 .medal{width:100%;max-width:56px;height:auto}.bdi:not(.on) .medal{opacity:.55}
 .nbd .medal{width:52px}
 @media(max-width:380px){.bdg,.skl{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles4 .st b{font-size:17px}}
+.subs{display:flex;gap:6px;overflow-x:auto;padding:16px 0 0;scrollbar-width:none}
+.subb{flex:none;min-height:40px;padding:0 14px;border-radius:12px;font-weight:900;font-size:15px;color:var(--mute);background:var(--line)}
+.subb.on{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--redd)}
+.sym{font-size:1.2em;margin-right:6px;font-family:"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",serif}
+.big.chs span{font-size:84px;line-height:1;font-family:"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",serif}
+.hz{font-size:72px;line-height:1;font-family:"Noto Serif KR","Noto Serif CJK KR",serif}
+.cb{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,400px);margin:4px auto 8px;border:3px solid #6b4a2e;border-radius:6px;overflow:hidden}
+.sq{aspect-ratio:1;border:0;padding:0;font-size:clamp(22px,7vw,34px);line-height:1;font-family:"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",serif;position:relative}
+.sq.lt{background:#f0d9b5}.sq.dk{background:#b58863}.sq.me{color:#22252b}
+.sq.pk::after{content:"";position:absolute;inset:28%;border-radius:50%;background:rgba(45,140,240,.85)}
+.sq.good{box-shadow:inset 0 0 0 4px #2fa84f}.sq.good::after{content:"";position:absolute;inset:28%;border-radius:50%;background:#2fa84f}
+.sq.miss{box-shadow:inset 0 0 0 4px #2fa84f}.sq.wrongsq::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#e5484d;font:900 22px Nunito}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
 .wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -268,17 +280,91 @@ const save=()=>{try{localStorage.setItem('vocabgame2',JSON.stringify(ST))}catch(
 let pushing=Promise.resolve();
 const push=()=>{if(!S)return;S.upd=Date.now();save();if(db){const id=S.id,body=JSON.parse(JSON.stringify(S));pushing=pushing.then(()=>db.collection('profiles').doc(id).set(body)).catch(()=>{})}};
 const P=()=>{S.wk=S.wk||{};return S.wk[cur]||(S.wk[cur]={done:{},miss:{}})};
-const normP=(id,b)=>({id,name:String(b.name||'친구').slice(0,20),color:COLORS.includes(b.color)?b.color:COLORS[0],level:b.level==='blue'?'blue':'red',xp:Number(b.xp)||0,streak:Number(b.streak)||0,last:String(b.last||''),wk:b.wk&&typeof b.wk==='object'?b.wk:{},cur:String(b.cur||''),upd:Number(b.upd)||0,best:Number(b.best)||0,av:cleanAv(b.av,b.color),wxp:b.wxp&&typeof b.wxp.k==='string'?{k:b.wxp.k.slice(0,12),v:Number(b.wxp.v)||0}:null,hv:b.hv?b.hv:null,skins:Array.isArray(b.skins)?b.skins.filter(x=>typeof x==='string').slice(0,40):[]});
+const normP=(id,b)=>({id,name:String(b.name||'친구').slice(0,20),color:COLORS.includes(b.color)?b.color:COLORS[0],level:b.level==='blue'?'blue':'red',xp:Number(b.xp)||0,streak:Number(b.streak)||0,last:String(b.last||''),wk:b.wk&&typeof b.wk==='object'?b.wk:{},cur:String(b.cur||''),upd:Number(b.upd)||0,best:Number(b.best)||0,sub:typeof b.sub==='string'?b.sub:'en',curs:b.curs&&typeof b.curs==='object'?b.curs:{},av:cleanAv(b.av,b.color),wxp:b.wxp&&typeof b.wxp.k==='string'?{k:b.wxp.k.slice(0,12),v:Number(b.wxp.v)||0}:null,hv:b.hv?b.hv:null,skins:Array.isArray(b.skins)?b.skins.filter(x=>typeof x==='string').slice(0,40):[]});
 const clean=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object').map(x=>{const t=k=>String(x[k]??'').replace(/\s+/g,' ').trim().slice(0,200);let w=t('w').slice(0,40);w=w.charAt(0).toUpperCase()+w.slice(1);let p=t('p').toLowerCase().replace(/[^a-z]/g,'');if(!POS[p])p=p.startsWith('adv')?'adv':p.startsWith('v')?'v':p.startsWith('adj')||p==='a'?'adj':'n';return{w,p,ko:t('ko'),syn:t('syn'),def:t('def'),ex:t('ex')}}).filter(x=>x.w);
-function rebuild(){const m=new Map([['w1',BUILTIN]]);[...ST.local,...(dbWeeks||[])].forEach(w=>m.set(w.id,w));weeks=[...m.values()].sort((a,b)=>(a.created||0)-(b.created||0));setWeek(S?S.cur:cur)}
-const lvWeeks=()=>weeks.filter(w=>(w.lv||'red')===(S?S.level:'red'));
+
+/* ---------- 과목 ---------- */
+const SUBJ={
+  en:{n:'영어',tts:'en-US',say:'w',synL:'동의어',defL:'뜻풀이',koQ:'이 단어의 뜻은?',enQ:'알맞은 영어 단어를 고르세요',synQ:'동의어(비슷한 말)를 고르세요',synM:'동의어끼리 짝을 지어요',
+    lessons:['cards','mean','pos','syn','def','tiles','type','final'],kinds:['ko','en','pos','syn','def','sen','tiles','type'],spell:'w',typeQ:'듣고 영어로 써 보세요',show:'ko',pool:'latin',tilesQ:'알파벳을 눌러 단어를 완성해요'},
+  es:{n:'스페인어',tts:'es-ES',say:'w',synL:'영어 뜻',defL:'',koQ:'이 스페인어 단어의 뜻은?',enQ:'알맞은 스페인어 단어를 고르세요',synQ:'영어 뜻을 고르세요',synM:'스페인어와 영어 뜻을 짝 지어요',
+    lessons:['cards','mean','pos','syn','tiles','type','final'],kinds:['ko','en','pos','syn','tiles','type'],spell:'w',typeQ:'듣고 스페인어로 써 보세요 (악센트는 없어도 돼요)',show:'ko',pool:'es',noAccent:1,tilesQ:'글자를 눌러 스페인어 단어를 완성해요'},
+  ja:{n:'일본어',tts:'ja-JP',say:'w',synL:'읽는 법',defL:'한자',koQ:'이 일본어 단어의 뜻은?',enQ:'알맞은 일본어 단어를 고르세요',synQ:'읽는 법(로마자)을 고르세요',synM:'일본어와 읽는 법을 짝 지어요',
+    lessons:['cards','mean','syn','tiles','type','final'],kinds:['ko','en','syn','tiles','type'],spell:'w',alt:'syn',typeQ:'듣고 히라가나나 로마자로 써 보세요',show:'ko',pool:'kana',tilesQ:'글자를 눌러 일본어 단어를 완성해요'},
+  hj:{n:'한자',tts:'ko-KR',say:'ko',synL:'음(소리)',defL:'훈(뜻)',koQ:'이 한자의 훈음은?',enQ:'알맞은 한자를 고르세요',synQ:'이 한자의 음(소리)은?',synM:'한자와 음을 짝 지어요',
+    lessons:['cards','mean','syn','type','final'],kinds:['ko','en','syn','type'],spell:'syn',typeQ:'이 한자의 음(소리)을 한글로 써 보세요',show:'w'},
+  sc:{n:'축구',tts:'en-US',say:'syn',synL:'영어',defL:'',koQ:'이 축구 용어의 뜻은?',enQ:'알맞은 축구 용어를 고르세요',synQ:'영어로 뭐라고 할까요?',synM:'축구 용어와 영어를 짝 지어요',
+    lessons:['cards','mean','syn','tiles','type','final'],kinds:['ko','en','syn','tiles','type'],spell:'syn',typeQ:'이 축구 용어를 영어로 써 보세요',show:'wko',pool:'latin',tilesQ:'알파벳을 눌러 영어 이름을 완성해요'},
+  ch:{n:'체스',chess:1,tts:'en-US',say:'syn',synL:'영어 이름',defL:'움직이는 법',koQ:'이 말은 어떤 말일까요?',lessons:[]}
+};
+const LN={
+  es:{cards:['단어 카드','스페인어 단어 익히기'],mean:['뜻 고르기','스페인어 ↔ 한국어'],syn:['영어 뜻 짝꿍','짝 맞추기 게임'],tiles:['글자 블록','글자 조각 맞추기']},
+  ja:{cards:['단어 카드','일본어 단어 익히기'],mean:['뜻 고르기','일본어 ↔ 한국어'],syn:['읽는 법 짝꿍','로마자와 짝 맞추기'],tiles:['글자 블록','히라가나 조각 맞추기'],type:['일본어 쓰기','듣고 직접 써보기']},
+  hj:{cards:['한자 카드','한자 먼저 익히기'],mean:['훈음 고르기','한자 ↔ 훈음'],syn:['음 짝꿍','한자와 소리 짝 맞추기'],type:['음 쓰기','한글로 소리 쓰기']},
+  sc:{cards:['용어 카드','축구 용어 익히기'],mean:['뜻 고르기','용어 ↔ 설명'],syn:['영어 짝꿍','영어 이름 짝 맞추기'],tiles:['영어 스펠링 블록','알파벳 조각 맞추기'],type:['영어로 쓰기','영어 이름 직접 써보기']}};
+const subOf=()=>(S&&SUBJ[S.sub])?S.sub:'en';
+const U=()=>SUBJ[subOf()];
+const sayOf=x=>x[U().say]||x.w;
+const deck=(id,sub,title,rows)=>({id,sub,lv:'red',title,created:0,words:rows.map(([w,ko,syn,def,p,a])=>({w,ko,syn,def:def||'',p:p||'n',ex:'',a:a||''}))});
+const BUILTIN_SUBS=[
+  deck('es1','es','스페인어 1 · 동물과 생활',[['perro','개','dog','','n'],['gato','고양이','cat','','n'],['casa','집','house','','n'],['agua','물','water','','n'],['libro','책','book','','n'],['escuela','학교','school','','n'],['comer','먹다','to eat','','v'],['beber','마시다','to drink','','v'],['grande','큰','big','','adj'],['pequeño','작은','small','','adj']]),
+  deck('es2','es','스페인어 2 · 색과 가족',[['rojo','빨간','red','','adj'],['azul','파란','blue','','adj'],['verde','초록색의','green','','adj'],['amarillo','노란','yellow','','adj'],['amigo','친구','friend','','n'],['madre','엄마','mother','','n'],['padre','아빠','father','','n'],['hablar','말하다','to speak','','v'],['jugar','놀다','to play','','v'],['feliz','행복한','happy','','adj']]),
+  deck('ja1','ja','일본어 1 · 동물과 음식',[['ねこ','고양이','neko','猫'],['いぬ','개','inu','犬'],['さかな','물고기','sakana','魚'],['とり','새','tori','鳥'],['うま','말(동물)','uma','馬'],['みず','물','mizu','水'],['ごはん','밥','gohan','ご飯'],['パン','빵','pan',''],['りんご','사과','ringo','林檎'],['たまご','달걀','tamago','卵']]),
+  deck('ja2','ja','일본어 2 · 인사와 숫자',[['こんにちは','안녕하세요','konnichiwa',''],['ありがとう','고마워요','arigatou',''],['さようなら','안녕히 가세요','sayounara',''],['はい','네','hai',''],['いいえ','아니요','iie',''],['いち','1 (하나)','ichi','一'],['に','2 (둘)','ni','二'],['さん','3 (셋)','san','三'],['よん','4 (넷)','yon','四'],['ご','5 (다섯)','go','五']]),
+  deck('hj1','hj','한자 1 · 숫자',[['一','한 일','일','한'],['二','두 이','이','두'],['三','석 삼','삼','석'],['四','넉 사','사','넉'],['五','다섯 오','오','다섯'],['六','여섯 륙','륙','여섯','n','육'],['七','일곱 칠','칠','일곱'],['八','여덟 팔','팔','여덟'],['九','아홉 구','구','아홉'],['十','열 십','십','열']]),
+  deck('hj2','hj','한자 2 · 자연과 사람',[['日','날 일','일','날'],['月','달 월','월','달'],['火','불 화','화','불'],['水','물 수','수','물'],['木','나무 목','목','나무'],['金','쇠 금','금','쇠','n','김'],['土','흙 토','토','흙'],['山','메 산','산','메(산)'],['人','사람 인','인','사람'],['大','큰 대','대','크다']]),
+  deck('sc1','sc','축구 1 · 경기 규칙',[['골키퍼','골대 앞을 지키고, 페널티 박스 안에서 손을 쓸 수 있는 선수','Goalkeeper'],['오프사이드','공보다 앞에, 마지막 수비수보다 앞에 있다가 패스를 받는 반칙','Offside'],['페널티킥','페널티 박스 안 반칙으로 얻는, 골키퍼와 1대1로 차는 슛','Penalty kick'],['코너킥','수비팀 선수가 공을 자기 골라인 밖으로 내보내면 모서리에서 차는 킥','Corner kick'],['옐로카드','경고. 한 경기에 두 장 받으면 퇴장','Yellow card'],['레드카드','바로 퇴장','Red card'],['해트트릭','한 경기에서 한 선수가 3골을 넣는 것','Hat trick'],['스로인','옆줄 밖으로 나간 공을 두 손으로 머리 위에서 던져 넣기','Throw-in'],['미드필더','공격과 수비를 잇는 가운데 선수','Midfielder'],['핸드볼','골키퍼가 아닌 선수가 손이나 팔로 공을 건드리는 반칙','Handball']]),
+  deck('sc2','sc','축구 2 · 선수와 경기',[['수비수','상대 공격을 막는 선수','Defender'],['공격수','골을 넣는 역할의 선수','Forward'],['주장','팀을 이끄는 선수, 팔에 완장을 차요','Captain'],['프리킥','반칙을 당한 팀이 멈춘 공을 차는 킥','Free kick'],['하프타임','전반전과 후반전 사이 쉬는 시간','Half-time'],['연장전','토너먼트에서 비겼을 때 더 하는 30분','Extra time'],['승부차기','연장전 뒤에도 비기면 번갈아 차는 페널티킥','Penalty shootout'],['골킥','공격팀이 공을 골라인 밖으로 내보내면 수비팀이 골대 앞에서 차는 킥','Goal kick'],['드리블','공을 발로 몰고 가기','Dribble'],['헤딩','머리로 공을 치기','Header']])];
+/* ---------- 체스 ---------- */
+const CH_PIECES=[
+  {w:'킹',sym:'♔',syn:'King',p:'n',pc:'K',ko:'가장 중요한 말. 피할 곳 없이 공격받으면(체크메이트) 져요',def:'모든 방향으로 한 칸씩'},
+  {w:'퀸',sym:'♕',syn:'Queen',p:'n',pc:'Q',ko:'가장 강한 말 (9점)',def:'가로·세로·대각선으로 원하는 만큼'},
+  {w:'룩',sym:'♖',syn:'Rook',p:'n',pc:'R',ko:'성 모양의 말 (5점)',def:'가로·세로로 원하는 만큼'},
+  {w:'비숍',sym:'♗',syn:'Bishop',p:'n',pc:'B',ko:'모자 모양의 말 (3점)',def:'대각선으로 원하는 만큼'},
+  {w:'나이트',sym:'♘',syn:'Knight',p:'n',pc:'N',ko:'말 머리 모양의 말 (3점)',def:'L자 모양(두 칸 + 옆으로 한 칸), 다른 말을 뛰어넘어요'},
+  {w:'폰',sym:'♙',syn:'Pawn',p:'n',pc:'P',ko:'가장 많은 병사 말 (1점)',def:'앞으로 한 칸 (처음에는 두 칸까지), 잡을 때는 대각선 앞으로'}];
+const CH_RULES=[
+  ['체스에서 먼저 두는 쪽은?','흰색',['흰색','검은색','가위바위보로 정해요','아무나']],
+  ['킹이 공격받고 있는 상태를 뭐라고 할까요?','체크',['체크','체크메이트','스테일메이트','캐슬링']],
+  ['킹이 공격받고 피할 방법이 전혀 없으면?','체크메이트 (게임 끝)',['체크메이트 (게임 끝)','체크 (계속해요)','무승부','처음부터 다시']],
+  ['폰이 상대 쪽 맨 끝 줄에 도착하면?','퀸 같은 다른 말로 바꿔요 (프로모션)',['퀸 같은 다른 말로 바꿔요 (프로모션)','판에서 사라져요','뒤로 돌아가요','킹이 돼요']],
+  ['킹과 룩을 한 번에 움직이는 특별한 규칙은?','캐슬링',['캐슬링','앙파상','프로모션','체크']],
+  ['체크가 아닌데 둘 수 있는 수가 하나도 없으면?','스테일메이트 (무승부)',['스테일메이트 (무승부)','체크메이트 (승리)','한 번 쉬어요','상대가 한 번 더 둬요']],
+  ['다른 말을 뛰어넘을 수 있는 말은?','나이트',['나이트','비숍','룩','퀸']],
+  ['체스판은 모두 몇 칸일까요?','64칸',['64칸','81칸','100칸','49칸']],
+  ['판을 놓을 때 내 오른쪽 아래 구석 칸의 색은?','밝은 칸',['밝은 칸','어두운 칸','아무 색이나 괜찮아요','빨간 칸']],
+  ['처음에 퀸은 어디에 놓을까요?','자기 색과 같은 색 칸',['자기 색과 같은 색 칸','항상 어두운 칸','항상 맨 앞줄','킹의 오른쪽 아무 칸']],
+  ['폰이 상대 말을 잡을 때는?','대각선 앞으로 한 칸',['대각선 앞으로 한 칸','앞으로 한 칸','옆으로 한 칸','뒤로 한 칸']],
+  ['킹을 빼고 점수(가치)가 가장 높은 말은?','퀸',['퀸','룩','나이트','비숍']]];
+function chMoves(pc,f,r){const o=[],add=(x,y)=>{if(x>=0&&x<8&&y>=0&&y<8)o.push(x+','+y)},ray=(dx,dy)=>{let x=f+dx,y=r+dy;while(x>=0&&x<8&&y>=0&&y<8){o.push(x+','+y);x+=dx;y+=dy}};
+  if(pc==='K')for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(dx||dy)add(f+dx,r+dy);
+  if(pc==='N')[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(([a,b])=>add(f+a,r+b));
+  if(pc==='R'||pc==='Q')[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>ray(...d));
+  if(pc==='B'||pc==='Q')[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(d=>ray(...d));
+  if(pc==='P'){add(f,r+1);if(r===1)add(f,r+2)}
+  return o}
+const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c<11172&&c%28?a:b)};
+const chName=x=>mc(x,'이 말의 이름은?',x.sym,x.w,CH_PIECES.map(y=>y.w),{speak:x.syn});
+const chMove=x=>mc(x,`${x.sym} ${jo(x.w,'은','는')} 어떻게 움직일까요?`,x.sym+' '+x.w,x.def,[x,...shuf(CH_PIECES.filter(y=>y!==x)).slice(0,3)].map(y=>y.def),{small:1});
+const chRule=([q,a,o])=>({...mc(null,q,'',a,o),noBig:1});
+const chBoard=x=>{const f=Math.random()*8|0,r=x.pc==='P'?1+(Math.random()*6|0):Math.random()*8|0;return{t:'board',x,f,r}};
+const CHL=[
+  {id:'cards',name:'말 카드',desc:'체스 말 6개 익히기',icon:'♔',make:()=>CH_PIECES.map(x=>({t:'card',x}))},
+  {id:'mean',name:'말 이름 맞히기',desc:'모양과 움직임 고르기',icon:'♘',make:()=>[...shuf(CH_PIECES).map(chName),...shuf(CH_PIECES).map(chMove)]},
+  {id:'board',name:'움직임 연습',desc:'판에서 직접 눌러 보기',icon:'♖',make:()=>shuf([...CH_PIECES,...CH_PIECES.filter(x=>x.pc!=='K'&&x.pc!=='P')]).map(chBoard)},
+  {id:'rules',name:'규칙 퀴즈',desc:'체크·캐슬링·프로모션',icon:'?',make:()=>shuf(CH_RULES).map(chRule)},
+  {id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>shuf([...shuf(CH_PIECES).slice(0,3).map(chName),...shuf(CH_PIECES).slice(0,3).map(chMove),...[0,1,2,3].map(()=>chBoard(CH_PIECES[1+(Math.random()*5|0)])),...shuf(CH_RULES).slice(0,5).map(chRule)])}];
+
+function rebuild(){const m=new Map([['w1',BUILTIN],...BUILTIN_SUBS.map(d=>[d.id,d])]);[...ST.local,...(dbWeeks||[])].forEach(w=>m.set(w.id,w));weeks=[...m.values()].sort((a,b)=>(a.created||0)-(b.created||0));setWeek(S?((S.curs||{})[subOf()]||S.cur):cur)}
+const lvWeeks=()=>{const sb=subOf();return weeks.filter(w=>(w.sub||'en')===sb&&(sb!=='en'||(w.lv||'red')===(S?S.level:'red')))};
 function setWeek(id){
+  if(U().chess){W=CH_PIECES;cur='chess';return}
   const lw=lvWeeks();
   if(id==='all'&&lw.length>1){const seen=new Set();W=lw.flatMap(w=>w.words).filter(x=>{const k=x.w.toLowerCase();return !seen.has(k)&&seen.add(k)})}
-  else{const w=lw.find(w=>w.id===id)||lw[lw.length-1];if(!w){cur=null;W=[];return}id=w.id;W=w.words}
-  cur=id;if(S)S.cur=id;
+  else{const w=lw.find(w=>w.id===id)||(subOf()==='en'?lw[lw.length-1]:lw[0]);if(!w){cur=null;W=[];return}id=w.id;W=w.words}
+  cur=id;if(S){S.cur=id;S.curs={...(S.curs||{}),[subOf()]:id}}
 }
-const wkTitle=()=>!cur?LVN[S.level]+' 단계':cur==='all'?'전체 단어 복습':(weeks.find(w=>w.id===cur)||BUILTIN).title;
+const wkTitle=()=>U().chess?'체스 기초':!cur?(subOf()==='en'?LVN[S.level]+' 단계':U().n):cur==='all'?'전체 단어 복습':(weeks.find(w=>w.id===cur)||BUILTIN).title;
 const ANIMALS={panda:'판다',cat:'고양이',dog:'강아지',bunny:'토끼',bear:'곰'},FUR=['#e0642f','#f2b134','#8b5a3c','#9aa3ad','#f4f0ea','#2b2b30'],ACC={none:'없음',crown:'왕관',cap:'모자',glasses:'안경',bow:'리본'};
 const cleanAv=(a,c)=>{a=a&&typeof a==='object'?a:{};return{animal:ANIMALS[a.animal]?a.animal:'panda',fur:FUR.includes(a.fur)?a.fur:FUR[0],acc:ACC[a.acc]?a.acc:'none',bg:COLORS.includes(a.bg)?a.bg:(COLORS.includes(c)?c:COLORS[0])}};
 function avatarSVG(a){
@@ -392,8 +478,11 @@ const vScore=v=>(/^en[-_]US/i.test(v.lang)?10:0)+(/Natural|Neural|Premium|Enhanc
 function pickVoice(){const vs=enVoices();let sv='';try{sv=localStorage.getItem('hokai_voice')||''}catch(e){}VOICE=vs.find(v=>v.name===sv)||vs.sort((a,b)=>vScore(b)-vScore(a))[0]||null}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
 const NATIVE=()=>{try{return window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()}catch(e){return false}};
-function say(t){try{const T=NATIVE()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;if(T){T.stop().catch(()=>{}).finally(()=>T.speak({text:t,lang:'en-US',rate:.9,pitch:1,volume:1,category:'playback'}).catch(()=>{}));return}
-  if(!VOICE)pickVoice();const u=new SpeechSynthesisUtterance(t);if(VOICE){u.voice=VOICE;u.lang=VOICE.lang}else u.lang='en-US';u.rate=.85;u.pitch=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const VOX={};try{speechSynthesis.addEventListener('voiceschanged',()=>{for(const k in VOX)delete VOX[k]})}catch(e){}
+function voiceFor(lang){if(lang==='en-US'){if(!VOICE)pickVoice();return VOICE}if(lang in VOX)return VOX[lang];const pre=lang.slice(0,2);let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(pre))}catch(e){}
+  const sc=v=>(v.lang.replace('_','-').toLowerCase()===lang.toLowerCase()?10:0)+(/Natural|Neural|Premium|Enhanced|향상|Google/i.test(v.name)?5:0);return VOX[lang]=vs.sort((a,b)=>sc(b)-sc(a))[0]||null}
+function say(t,lang){lang=lang||(typeof U==='function'&&S?U().tts:'en-US')||'en-US';try{const T=NATIVE()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;if(T){T.stop().catch(()=>{}).finally(()=>T.speak({text:t,lang,rate:.9,pitch:1,volume:1,category:'playback'}).catch(()=>{}));return}
+  const V=voiceFor(lang);const u=new SpeechSynthesisUtterance(t);if(V){u.voice=V;u.lang=V.lang}else u.lang=lang;u.rate=.85;u.pitch=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const SR=32000,SFXC={};
 const okStyle=()=>{try{return localStorage.getItem('hokai_ok')||'ding'}catch(e){return'ding'}};
 function spec(kind,k){const N=[],n=(type,f,t,v,d)=>N.push({type,f,t,v,d});
@@ -476,17 +565,18 @@ function tone(ok){sfx(ok?'ok':'bad')}
 setTimeout(()=>{try{SFXC['ok'+okStyle()+'0']=renderWav(spec('ok',1));SFXC.bad0=renderWav(spec('bad',1))}catch(e){}},300);
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function burst(el){if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const b=document.createElement('div');b.className='burst';b.innerHTML=Array.from({length:10},(_,i)=>`<i style="--a:${i*36}deg;--c:${['#f5b301','#2fa84f','#e5484d','#2d8cf0','#8a5cf6'][i%5]}"></i>`).join('');el.append(b);setTimeout(()=>b.remove(),900)}
-const mc=(x,prompt,big,ans,opts,o={})=>({t:'mc',x,prompt,big,ans,opts:o.keep?opts:shuf(opts),speak:o.speak,small:o.small,hint:o.hint});
+const uniq=a=>[...new Set(a.filter(v=>v!==''&&v!=null))];
+const mc=(x,prompt,big,ans,opts,o={})=>({t:'mc',x,prompt,big,ans,opts:o.keep?opts:shuf(uniq([ans,...opts])),speak:o.speak,small:o.small,hint:o.hint,sayOpts:o.sayOpts});
 const G={
-ko:x=>mc(x,'이 단어의 뜻은?',x.w,x.ko,[x,...others(x)].map(y=>y.ko),{speak:x.w}),
-en:x=>mc(x,'알맞은 영어 단어를 고르세요',x.ko,x.w,[x,...others(x)].map(y=>y.w)),
-pos:x=>mc(x,'이 단어의 품사는?',x.w,POS[x.p],Object.values(POS),{keep:1,speak:x.w,hint:'명사: 사람·장소·동물·사물 · 동사: 동작, 명사가 하는 일 · 형용사: 명사를 꾸밈 · 부사: 동사·형용사를 꾸밈'}),
-syn:x=>mc(x,'동의어(비슷한 말)를 고르세요',x.w,x.syn,[x,...others(x)].map(y=>y.syn),{speak:x.w}),
-def:x=>mc(x,'뜻풀이에 맞는 단어는?',x.def,x.w,[x,...others(x)].map(y=>y.w),{small:1}),
-sen:x=>x.ex&&x.ex.includes('___')?mc(x,'빈칸에 들어갈 단어는?',x.ex,x.w.toLowerCase(),[x,...others(x)].map(y=>y.w.toLowerCase()),{small:1}):G.def(x),
+ko:x=>mc(x,U().koQ,x.w,x.ko,others(x).map(y=>y.ko),{speak:sayOf(x)}),
+en:x=>mc(x,U().enQ,x.ko,x.w,others(x).map(y=>y.w),{sayOpts:U().say==='w'}),
+pos:x=>mc(x,'이 단어의 품사는?',x.w,POS[x.p],Object.values(POS),{keep:1,speak:sayOf(x),hint:'명사: 사람·장소·동물·사물 · 동사: 동작, 명사가 하는 일 · 형용사: 명사를 꾸밈 · 부사: 동사·형용사를 꾸밈'}),
+syn:x=>mc(x,U().synQ,x.w,x.syn,others(x).map(y=>y.syn),{speak:U().say==='syn'?'':sayOf(x),sayOpts:U().say==='syn'}),
+def:x=>mc(x,'뜻풀이에 맞는 단어는?',x.def,x.w,others(x).map(y=>y.w),{small:1}),
+sen:x=>x.ex&&x.ex.includes('___')?mc(x,'빈칸에 들어갈 단어는?',x.ex,x.w.toLowerCase(),others(x).map(y=>y.w.toLowerCase()),{small:1}):G.def(x),
 tiles:x=>({t:'tiles',x}),type:x=>({t:'type',x}),card:x=>({t:'card',x})};
 const match=(list,kind)=>({t:'match',kind,pairs:list.map(x=>[x.w,kind==='syn'?x.syn:x.ko])});
-const L=[
+const BASE_L=[
 {id:'cards',name:'단어 카드',desc:'단어 먼저 익히기',icon:'Aa',make:()=>W.map(G.card)},
 {id:'mean',name:'뜻 고르기',desc:'영어 ↔ 한국어',icon:'가',make:()=>shuf(W).map(x=>Math.random()<.5?G.ko(x):G.en(x))},
 {id:'pos',name:'품사 맞히기',desc:'명사? 동사?',icon:'n.',make:()=>shuf(W).map(G.pos)},
@@ -494,7 +584,8 @@ const L=[
 {id:'def',name:'뜻풀이·문장',desc:'정의 보고, 빈칸 채우기',icon:'?',make:()=>shuf(W).map(x=>Math.random()<.5?G.def(x):G.sen(x))},
 {id:'tiles',name:'스펠링 블록',desc:'알파벳 조각 맞추기',icon:'abc',make:()=>shuf(W).map(G.tiles)},
 {id:'type',name:'스펠링 쓰기',desc:'듣고 직접 써보기',icon:'✎',make:()=>shuf(W).map(G.type)},
-{id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>{const k=['ko','en','pos','syn','def','sen','tiles','type'];const q=shuf([...W,...W]).slice(0,Math.min(14,W.length*2)).map((x,i)=>G[k[i%k.length]](x));return[match(shuf(W).slice(0,5),'ko'),...shuf(q)]}}];
+{id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>{const k=U().kinds;const q=shuf([...W,...W]).slice(0,Math.min(14,W.length*2)).map((x,i)=>G[k[i%k.length]](x));return[match(shuf(W).slice(0,5),'ko'),...shuf(q)]}}];
+const Lx=()=>{const u=U();if(u.chess)return CHL;const o=LN[subOf()]||{};return BASE_L.filter(l=>u.lessons.includes(l.id)).map(l=>o[l.id]?{...l,name:o[l.id][0],desc:o[l.id][1]}:l)};
 const weak=()=>W.filter(x=>(P().miss[x.w]||0)>0).sort((a,b)=>P().miss[b.w]-P().miss[a.w]);
 let R=null;
 
@@ -519,22 +610,22 @@ function sceneSVG(k){
 function home(top){
   if(!S)return profiles();
   view='home';bgmVol();R=null;document.body.classList.toggle('blue',S.level==='blue');
-  const empty=!W.length,pr=empty?{done:{},miss:{}}:P(),next=L.findIndex(l=>!pr.done[l.id]),wk=empty?[]:weak(),nd=L.filter(l=>pr.done[l.id]).length;
+  const empty=!W.length,pr=empty?{done:{},miss:{}}:P(),next=Lx().findIndex(l=>!pr.done[l.id]),wk=empty?[]:weak(),nd=Lx().filter(l=>pr.done[l.id]).length;
   const off=[0,60,90,60,0,-60,-90,-60];
-  const sk=bgmKey();app.innerHTML=`<div class="hero ${sk==='day'?'':'scn'}">${sceneSVG(sk)}<div class="hbar"><button class="me" data-prof aria-label="프로필 바꾸기">${AV(S)}${esc(S.name)}</button><div class="hr"><button class="fr ${bgmOn?'':'off'}" data-music aria-label="${bgmOn?'음악 끄기':'음악 켜기'}">${MUSIC}</button><button class="fr" data-friends aria-label="친구 순위">${TROPHY}</button><div class="lv" role="group" aria-label="단계">${['red','blue'].map(l=>`<button data-lv="${l}" class="${S.level===l?'on':''}">${LVN[l]}</button>`).join('')}</div></div></div><div class="hin">${PANDA()}<div class="bubble">${esc(S.name)}, ${empty?'사진으로 단어장을 만들어 볼까요?':nd===L.length?'모든 레슨 완료! 모의고사를 또 풀어 봐요':nd?'좋아요! 다음 레슨으로 가볼까요?':`안녕! 단어 ${W.length}개, 같이 정복해요!`}<small>${esc(wkTitle())}</small></div></div>
-  <div class="stats"><span class="pill">${FIRE}${S.streak||0}일 연속</span><span class="pill">${STAR}${S.xp} XP</span><span class="pill">레슨 ${nd}/${L.length}</span></div></div>
-  <div class="wrap"><div class="weeks">${lvWeeks().map(w=>`<button class="wk ${w.id===cur?'on':''}" data-wk="${esc(w.id)}">${esc(w.title)}</button>`).join('')}${lvWeeks().length>1?`<button class="wk ${cur==='all'?'on':''}" data-wk="all">전체 복습</button>`:''}<button class="wk add" data-add>+ 새 단어장 (사진)</button></div>
+  const sk=bgmKey();app.innerHTML=`<div class="hero ${sk==='day'?'':'scn'}">${sceneSVG(sk)}<div class="hbar"><button class="me" data-prof aria-label="프로필 바꾸기">${AV(S)}${esc(S.name)}</button><div class="hr"><button class="fr ${bgmOn?'':'off'}" data-music aria-label="${bgmOn?'음악 끄기':'음악 켜기'}">${MUSIC}</button><button class="fr" data-friends aria-label="친구 순위">${TROPHY}</button>${subOf()==='en'?`<div class="lv" role="group" aria-label="단계">${['red','blue'].map(l=>`<button data-lv="${l}" class="${S.level===l?'on':''}">${LVN[l]}</button>`).join('')}</div>`:''}</div></div><div class="hin">${PANDA()}<div class="bubble">${esc(S.name)}, ${empty?'사진으로 단어장을 만들어 볼까요?':nd===Lx().length?'모든 레슨 완료! 모의고사를 또 풀어 봐요':nd?'좋아요! 다음 레슨으로 가볼까요?':`안녕! ${U().chess?'체스 말 6개':U().n+' 단어 '+W.length+'개'}, 같이 정복해요!`}<small>${esc(wkTitle())}</small></div></div>
+  <div class="stats"><span class="pill">${FIRE}${S.streak||0}일 연속</span><span class="pill">${STAR}${S.xp} XP</span><span class="pill">레슨 ${nd}/${Lx().length}</span></div></div>
+  <div class="wrap"><div class="subs" role="tablist" aria-label="과목">${Object.keys(SUBJ).map(k=>`<button class="subb ${subOf()===k?'on':''}" data-sub="${k}">${SUBJ[k].n}</button>`).join('')}</div>${U().chess?'':`<div class="weeks">${lvWeeks().map(w=>`<button class="wk ${w.id===cur?'on':''}" data-wk="${esc(w.id)}">${esc(w.title)}</button>`).join('')}${lvWeeks().length>1?`<button class="wk ${cur==='all'?'on':''}" data-wk="all">전체 복습</button>`:''}<button class="wk add" data-add>${subOf()==='en'?'+ 새 단어장 (사진)':'+ 새 단어장'}</button></div>`}
   ${(()=>{const i=lgi(S.xp),nx=LG[i+1],pc=nx?Math.round((S.xp-LG[i].x)/(nx.x-LG[i].x)*100):100;return `<button class="lgc" data-friends style="--lc:${LG[i].c}">${BADGE(i)}<span><b>${LG[i].n}</b><small>${nx?`${nx.n}까지 ${nx.x-S.xp} XP`:'최고 리그예요!'}</small><i class="lgb"><i style="width:${pc}%"></i></i></span></button>`})()}
   ${(()=>{const rc=readyCount(S),nx=Object.keys(SK).filter(id=>skinState(S,id)==='need').sort((a,b)=>SK[a].xp-SK[b].xp)[0];return `<button class="lgc clo ${rc?'has':''}" data-closet style="--lc:var(--gold)"><span class="mini">${humanSVG(myHv(S))}</span><span><b>옷장</b><small>${rc?`받을 수 있는 스킨이 ${rc}개 있어요!`:nx?`${SK[nx].n}까지 ${SK[nx].xp-S.xp} XP`:'스킨을 입어 보세요'}</small></span></button>`})()}
   ${dbState==='load'?'<p class="note">저장된 단어장을 불러오는 중…</p>':dbState==='slow'?'<p class="note">저장된 단어장을 아직 불러오지 못했어요. 잠시 후 다시 보여요.</p>':dbState==='off'?(inClaude?'<p class="note">이 화면에서는 단어장이 이 기기에만 저장돼요.</p>':''):''}
-  ${empty?`<div class="empty">${PANDA()}<h2>${LVN[S.level]} 단계 단어장이 아직 없어요</h2><p>학원 단어장 사진을 찍어 올리면 판다가 단어를 읽어서 게임을 만들어 줘요.</p><button class="btn red" data-add>사진으로 첫 단어장 만들기</button></div>`:`<div class="path">${L.map((l,i)=>`<div class="node ${pr.done[l.id]?'done':''} ${i===next?'next':''}" style="transform:translateX(${off[i]}px)"><button class="dot" data-go="${l.id}" aria-label="${l.name} 시작">${l.icon}</button><b>${l.name}</b><span>${l.desc}</span></div>`).join('')}</div>
+  ${empty?`<div class="empty">${PANDA()}<h2>${subOf()==='en'?LVN[S.level]+' 단계':U().n} 단어장이 아직 없어요</h2><p>${subOf()==='en'?'학원 단어장 사진을 찍어 올리면 판다가 단어를 읽어서 게임을 만들어 줘요.':'단어를 직접 넣어서 단어장을 만들 수 있어요.'}</p><button class="btn red" data-add>${subOf()==='en'?'사진으로 첫 단어장 만들기':'첫 단어장 만들기'}</button></div>`:`<div class="path">${Lx().map((l,i)=>`<div class="node ${pr.done[l.id]?'done':''} ${i===next?'next':''}" style="transform:translateX(${off[i]}px)"><button class="dot" data-go="${l.id}" aria-label="${l.name} 시작">${l.icon}</button><b>${l.name}</b><span>${l.desc}</span></div>`).join('')}</div>
   <button class="review" data-go="review" ${wk.length?'':'disabled'}><span>오답 복습</span><small>${wk.length?`틀린 단어 ${wk.length}개 다시 연습`:'아직 틀린 단어가 없어요'}</small></button>
-  <div class="sec"><h2>${cur==='all'?'전체 단어':'이번 주 단어장'}</h2><div class="wl">${W.map(x=>`<div class="wi"><button class="spk" data-say="${esc(x.w)}" aria-label="듣기">${SPK}</button><div><div class="w">${esc(x.w)} <span class="chip">${POS[x.p]}</span></div><div class="k">${esc(x.ko)} · 동의어 <b>${esc(x.syn)}</b></div></div></div>`).join('')}</div>
-  ${cur!=='all'?'<div class="edl"><button class="lnk" data-edit>단어 고치기</button></div>':''}</div>`}</div>`;
+  <div class="sec"><h2>${U().chess?'체스 말':cur==='all'?'전체 단어':subOf()==='en'?'이번 주 단어장':'단어장'}</h2><div class="wl">${W.map(x=>`<div class="wi"><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button><div><div class="w">${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)} ${U().lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}</div><div class="k">${esc(x.ko)}${U().synL&&x.syn?` · ${U().synL} <b>${esc(x.syn)}</b>`:''}</div></div></div>`).join('')}</div>
+  ${cur!=='all'&&!U().chess?'<div class="edl"><button class="lnk" data-edit>단어 고치기</button></div>':''}</div>`}</div>`;
   if(top)scrollTo(0,0);
 }
 function start(id){
-  let qs;if(id==='review'){const wk=weak().slice(0,5);qs=shuf(wk.flatMap(x=>[G.ko(x),G.sen(x),G.tiles(x)]))}else qs=L.find(l=>l.id===id).make();
+  let qs;if(id==='review'){const wk=weak().slice(0,5),u=U();qs=shuf(wk.flatMap(x=>u.chess?[chName(x),chBoard(x),chMove(x)]:[G.ko(x),G[u.kinds.includes('sen')?'sen':'syn'](x),G[u.kinds.includes('tiles')?'tiles':'type'](x)]))}else qs=Lx().find(l=>l.id===id).make();
   R={id,qs,i:0,hearts:5,ok:0,n:0,wrong:new Set(),state:'ask',combo:0};draw();
 }
 function draw(){
@@ -554,26 +645,26 @@ function foot(){
 const upd=()=>{const c=$('#chk');if(c)c.disabled=!R.ready()};
 function check(){
   if(!R.ready()||R.state!=='ask')return;const q=R.qs[R.i],r=R.judge();R.n++;
-  if(r.ok){R.ok++;R.combo++;sfx('ok',R.combo-1);buzz(30);if(R.id==='review'&&P().miss[q.x.w])P().miss[q.x.w]--}
-  else{R.combo=0;wrongHit(q.x.w);R.qs.push(q.t==='mc'?{...q,opts:q.prompt.includes('품사')?q.opts:shuf(q.opts)}:q)}
+  if(r.ok){R.ok++;R.combo++;sfx('ok',R.combo-1);buzz(30);if(R.id==='review'&&q.x&&P().miss[q.x.w])P().miss[q.x.w]--}
+  else{R.combo=0;wrongHit(q.x&&q.x.w);R.qs.push(q.t==='mc'?{...q,opts:q.prompt.includes('품사')?q.opts:shuf(q.opts)}:q)}
   R.state='fb';R.fb=r;$('#q').classList.add('lock');save();foot();
 }
 function wrongHit(w){R.hearts=Math.max(0,R.hearts-1);tone(0);if(w){R.wrong.add(w);P().miss[w]=(P().miss[w]||0)+1}const h=$('#hc');if(h)h.textContent=R.hearts}
 function next(){R.state='ask';if(R.hearts<=0)return fail();R.i++;if(R.i>=R.qs.length)return finish();draw()}
 const B={
-card(q,el){const x=q.x;el.innerHTML=`<p class="prompt">새 단어를 익혀요</p><div class="card"><div class="row"><div class="w">${esc(x.w)}</div><button class="spk" data-say="${esc(x.w)}" aria-label="듣기">${SPK}</button></div><span class="chip">${POS[x.p]}</span><div class="ko">${esc(x.ko)}</div><dl><dt>동의어</dt><dd>${esc(x.syn)}</dd><dt>뜻풀이</dt><dd>${esc(x.def)}</dd>${x.ex?`<dt>예문</dt><dd>${esc(x.ex).replace('___','<b style="color:var(--red)">'+esc(x.w.toLowerCase())+'</b>')}</dd>`:''}</dl></div>`;say(x.w)},
+card(q,el){const x=q.x,u=U();el.innerHTML=`<p class="prompt">${u.chess?'체스 말을 익혀요':'새 단어를 익혀요'}</p><div class="card"><div class="row"><div class="w">${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)}</div><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button></div>${u.lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}<div class="ko">${esc(x.ko)}</div><dl>${u.synL&&x.syn?`<dt>${u.synL}</dt><dd>${esc(x.syn)}</dd>`:''}${u.defL&&x.def?`<dt>${u.defL}</dt><dd>${esc(x.def)}</dd>`:''}${x.ex?`<dt>예문</dt><dd>${esc(x.ex).replace('___','<b style="color:var(--red)">'+esc(x.w.toLowerCase())+'</b>')}</dd>`:''}</dl></div>`;say(sayOf(x))},
 mc(q,el){
   const big=esc(q.big).replace('___','<span class="blank"></span>');
-  el.innerHTML=`<p class="prompt">${q.prompt}</p><div class="big ${q.small?'sm':''}">${q.speak?`<button class="spk" data-say="${esc(q.speak)}" aria-label="듣기">${SPK}</button>`:''}<span>${big}</span></div>${q.hint&&R.id!=='final'?`<div class="hint">${q.hint}</div>`:''}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('')}</div>`;
+  el.innerHTML=`<p class="prompt">${esc(q.prompt)}</p>${q.big?`<div class="big ${q.small?'sm':''} ${/^[♔-♟]$/.test(q.big)?'chs':''}">${q.speak?`<button class="spk" data-say="${esc(q.speak)}" aria-label="듣기">${SPK}</button>`:''}<span>${big}</span></div>`:''}${q.hint&&R.id!=='final'?`<div class="hint">${q.hint}</div>`:''}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('')}</div>`;
   R.sel=null;R.ready=()=>R.sel!==null;R.judge=()=>({ok:R.sel===q.ans,ans:q.ans});
-  el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{el.querySelectorAll('.opt').forEach(o=>o.classList.remove('on'));b.classList.add('on');R.sel=q.opts[b.dataset.i];if(/^[A-Za-z]/.test(R.sel)&&!q.prompt.includes('빈칸'))say(R.sel);upd()});
+  el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{el.querySelectorAll('.opt').forEach(o=>o.classList.remove('on'));b.classList.add('on');R.sel=q.opts[b.dataset.i];if(q.sayOpts)say(R.sel);upd()});
 },
 match(q,el){
   const right=shuf(q.pairs.map((p,i)=>i));let sl=null,sr=null,got=0,miss=0;
-  el.innerHTML=`<p class="prompt">${q.kind==='syn'?'동의어끼리 짝을 지어요':'단어와 뜻을 짝 지어요'}</p><div class="mgrid"><div class="mcol">${q.pairs.map((p,i)=>`<button class="mt" data-s="l" data-k="${i}">${esc(p[0])}</button>`).join('')}</div><div class="mcol">${right.map(i=>`<button class="mt" data-s="r" data-k="${i}">${esc(q.pairs[i][1])}</button>`).join('')}</div></div>`;
+  el.innerHTML=`<p class="prompt">${q.kind==='syn'?U().synM:'단어와 뜻을 짝 지어요'}</p><div class="mgrid"><div class="mcol">${q.pairs.map((p,i)=>`<button class="mt" data-s="l" data-k="${i}">${esc(p[0])}</button>`).join('')}</div><div class="mcol">${right.map(i=>`<button class="mt" data-s="r" data-k="${i}">${esc(q.pairs[i][1])}</button>`).join('')}</div></div>`;
   const tiles=[...el.querySelectorAll('.mt')];
   tiles.forEach(b=>b.onclick=()=>{
-    if(b.dataset.s==='l'){sl=b;say(b.textContent)}else{sr=b;if(q.kind==='syn')say(b.textContent)}
+    if(b.dataset.s==='l'){sl=b;if(U().say==='w')say(b.textContent)}else{sr=b;if(q.kind==='syn'&&U().say==='syn')say(b.textContent)}
     tiles.forEach(t=>t.classList.toggle('on',t===sl||t===sr));
     if(!sl||!sr)return;const a=sl,c=sr;sl=sr=null;
     if(a.dataset.k===c.dataset.k){a.className=c.className='mt done';got++;sfx('pop',got-1);buzz(15);
@@ -583,24 +674,34 @@ match(q,el){
   });
 },
 tiles(q,el){
-  const word=q.x.w.toLowerCase().replace(/[^a-z]/g,''),abc='abcdefghijklmnopqrstuvwxyz';
-  const extra=[...abc].filter(c=>!word.includes(c));const letters=shuf([...word,...shuf(extra).slice(0,2)]).map((c,i)=>({c,i}));let built=[];
-  el.innerHTML=`<p class="prompt">알파벳을 눌러 단어를 완성해요</p><div class="big"><button class="spk" data-say="${esc(q.x.w)}" aria-label="듣기">${SPK}</button><span class="jua">${esc(q.x.ko)}</span></div><p class="def">${esc(q.x.def)}</p><div class="slots" id="sl"></div><div class="pool" id="pl"></div>`;
+  const u=U(),src=String(q.x[u.spell]||q.x.w),word=[...src.toLowerCase()].filter(c=>/\p{L}/u.test(c)).join(''),pools={latin:'abcdefghijklmnopqrstuvwxyz',es:'abcdefghijlmnoprstuvzñáéíó',kana:'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐごじだでどばぶぽ'};
+  const extra=[...(pools[u.pool]||pools.latin)].filter(c=>!word.includes(c));const letters=shuf([...word,...shuf(extra).slice(0,2)]).map((c,i)=>({c,i}));let built=[];
+  el.innerHTML=`<p class="prompt">${u.tilesQ||'알파벳을 눌러 단어를 완성해요'}</p><div class="big"><button class="spk" data-say="${esc(sayOf(q.x))}" aria-label="듣기">${SPK}</button><span class="jua">${esc(u.show==='wko'?q.x.w:q.x.ko)}</span></div><p class="def">${esc(u.show==='wko'?q.x.ko:(subOf()==='en'?q.x.def:''))}</p><div class="slots" id="sl"></div><div class="pool" id="pl"></div>`;
   const paint=()=>{
     $('#sl').innerHTML=built.map(t=>`<button class="tile" data-b="${t.i}">${t.c}</button>`).join('')+'<span class="sl"></span>'.repeat(Math.max(0,word.length-built.length));
     $('#pl').innerHTML=letters.map(t=>`<button class="tile ${built.includes(t)?'used':''}" data-p="${t.i}">${t.c}</button>`).join('');
     el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const t=letters[b.dataset.p];if(built.length<word.length&&!built.includes(t)){built.push(t);paint();upd()}});
     el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{built=built.filter(t=>t.i!=b.dataset.b);paint();upd()});
   };paint();
-  R.ready=()=>built.length===word.length;R.judge=()=>({ok:built.map(t=>t.c).join('')===word,ans:q.x.w});
+  R.ready=()=>built.length===word.length;R.judge=()=>({ok:built.map(t=>t.c).join('')===word,ans:src});
 },
 type(q,el){
-  el.innerHTML=`<p class="prompt">듣고 영어로 써 보세요</p><div class="big"><button class="spk" data-say="${esc(q.x.w)}" aria-label="듣기">${SPK}</button><span class="jua">${esc(q.x.ko)}</span></div><p class="def">${esc(q.x.def)}</p><input class="ty" id="ty" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="여기에 쓰기" aria-label="영어 단어 입력"><button class="hbtn" id="hb">힌트 보기</button>`;
+  const u=U(),x=q.x,main=String(x[u.spell]||x.w),answers=[main,u.alt?x[u.alt]:'',...String(x.a||'').split(',')].filter(Boolean);
+  const top=u.show==='w'?`<span class="hz">${esc(x.w)}</span>`:`<span class="jua">${esc(u.show==='wko'?x.w:x.ko)}</span>`;
+  const sub2=u.show==='w'?`훈(뜻): ${x.def}`:u.show==='wko'?x.ko:(subOf()==='en'?x.def:'');
+  el.innerHTML=`<p class="prompt">${u.typeQ}</p><div class="big"><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button>${top}</div><p class="def">${esc(sub2)}</p><input class="ty" id="ty" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="여기에 쓰기" aria-label="답 쓰기"><button class="hbtn" id="hb">힌트 보기</button>`;
   const inp=$('#ty');inp.oninput=upd;inp.onkeydown=e=>{if(e.key==='Enter'){R.state==='fb'?next():check()}};
-  $('#hb').onclick=()=>{$('#hb').textContent='힌트: '+q.x.w[0]+' _'.repeat(q.x.w.length-1)+`  (${q.x.w.length}글자)`};
+  $('#hb').onclick=()=>{const c=[...main];$('#hb').textContent='힌트: '+c[0]+' _'.repeat(c.length-1)+`  (${c.length}글자)`};
   setTimeout(()=>inp.focus(),50);
-  const norm=s=>s.toLowerCase().replace(/[\s-]/g,'');
-  R.ready=()=>inp.value.trim().length>0;R.judge=()=>({ok:norm(inp.value)===norm(q.x.w),ans:q.x.w});
+  const norm=s=>{s=s.toLowerCase().replace(/[\s\-ー]/g,'');return u.noAccent?s.normalize('NFD').replace(/[̀-ͯ]/g,''):s};
+  R.ready=()=>inp.value.trim().length>0;R.judge=()=>({ok:answers.some(a=>norm(inp.value)===norm(a)),ans:main});
+},
+board(q,el){
+  const x=q.x,legal=new Set(chMoves(x.pc,q.f,q.r)),pick=new Set(),F='abcdefgh';
+  el.innerHTML=`<p class="prompt">${x.sym} ${esc(jo(x.w,'이','가'))} 갈 수 있는 칸을 모두 눌러요</p><p class="def">${esc(x.def)}</p><div class="cb" id="cb">${[7,6,5,4,3,2,1,0].map(r=>[0,1,2,3,4,5,6,7].map(f=>{const me=f===q.f&&r===q.r;return `<button class="sq ${(f+r)%2?'lt':'dk'} ${me?'me':''}" data-sq="${f},${r}" ${me?'disabled':''} aria-label="${F[f]}${r+1}">${me?x.sym:''}</button>`}).join('')).join('')}</div><p class="note" style="text-align:center">${F[q.f]}${q.r+1}에 있는 ${esc(x.w)} · 고른 칸 <b id="pc">0</b>개</p>`;
+  el.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{const k=b.dataset.sq;if(pick.has(k))pick.delete(k);else pick.add(k);b.classList.toggle('pk',pick.has(k));$('#pc').textContent=pick.size;upd()});
+  R.ready=()=>pick.size>0;
+  R.judge=()=>{const ok=pick.size===legal.size&&[...pick].every(k=>legal.has(k));el.querySelectorAll('[data-sq]').forEach(b=>{const k=b.dataset.sq;if(legal.has(k))b.classList.add(pick.has(k)?'good':'miss');else if(pick.has(k))b.classList.add('wrongsq')});return{ok,ans:`초록색 칸 ${legal.size}개 (빠뜨린 칸은 테두리로 표시)`}};
 }};
 function streak(){const d=new Date(),t=d.toDateString();d.setDate(d.getDate()-1);if(S.last===t)return;S.streak=S.last===d.toDateString()?(S.streak||0)+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak)}
 function finish(){
@@ -644,14 +745,14 @@ function apiSample(){
   f.limits=async()=>({images:{maxCount:5}});return f;
 }
 function editor(src){
-  D={id:src?src.id:null,lv:src?src.lv||'red':S.level,created:src?src.created:0,title:src?src.title:`Week ${weeks.length+1}`,words:src?src.words.map(x=>({...x})):[],files:[]};drawEd();
+  D={id:src?src.id:null,sub:src?src.sub||'en':subOf(),lv:src?src.lv||'red':S.level,created:src?src.created:0,title:src?src.title:`Week ${weeks.length+1}`,words:src?src.words.map(x=>({...x})):[],files:[]};drawEd();
 }
 function drawEd(){
   view='edit';
   app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-home aria-label="닫기">✕</button><h1>${D.id?'단어장 고치기':'새 단어장 추가'}</h1></div>
   <label class="lab">단어장 이름<input class="in" id="ti" value="${esc(D.title)}" maxlength="40"></label>
-  <div class="lab">단계<div class="lv lvb" id="elv">${['red','blue'].map(l=>`<button data-elv="${l}" class="${D.lv===l?'on':''}">${LVN[l]}</button>`).join('')}</div></div>
-  ${D.id?'':`<div class="drop">${CAM}<b>단어장 사진 찍기·올리기</b><small>앞뒤 여러 장도 한 번에 돼요</small><input type="file" id="fi" accept="image/*" multiple aria-label="단어장 사진 선택"></div><div class="thumbs" id="th"></div><button class="btn red" id="read" disabled>사진에서 단어 읽어오기</button>`}
+  ${D.sub==='en'?`<div class="lab">단계<div class="lv lvb" id="elv">${['red','blue'].map(l=>`<button data-elv="${l}" class="${D.lv===l?'on':''}">${LVN[l]}</button>`).join('')}</div></div>`:`<p class="note">과목: <b>${SUBJ[D.sub].n}</b> · 칸 이름: 단어 / 한국어 뜻 / ${SUBJ[D.sub].synL||'동의어'} / ${SUBJ[D.sub].defL||'설명(없어도 돼요)'}</p>`}
+  ${D.id||D.sub!=='en'?'':`<div class="drop">${CAM}<b>단어장 사진 찍기·올리기</b><small>앞뒤 여러 장도 한 번에 돼요</small><input type="file" id="fi" accept="image/*" multiple aria-label="단어장 사진 선택"></div><div class="thumbs" id="th"></div><button class="btn red" id="read" disabled>사진에서 단어 읽어오기</button>`}
   <div class="st2" id="st"></div>
   <div class="rows" id="rows"></div>
   <button class="btn ghost" id="addr">+ 단어 직접 추가</button>
@@ -660,7 +761,7 @@ function drawEd(){
   <div class="foot"><button class="btn" id="save">저장하고 공부 시작</button></div></div>`;
   scrollTo(0,0);rows();
   $('#ti').oninput=e=>D.title=e.target.value;
-  $('#elv').onclick=e=>{const b=e.target.closest('[data-elv]');if(!b)return;D.lv=b.dataset.elv;document.querySelectorAll('[data-elv]').forEach(x=>x.classList.toggle('on',x===b))};
+  if($('#elv'))$('#elv').onclick=e=>{const b=e.target.closest('[data-elv]');if(!b)return;D.lv=b.dataset.elv;document.querySelectorAll('[data-elv]').forEach(x=>x.classList.toggle('on',x===b))};
   $('#addr').onclick=()=>{D.words.push({w:'',p:'n',ko:'',syn:'',def:'',ex:''});rows();const f=document.querySelectorAll('.er');f[f.length-1].querySelector('input').focus()};
   $('#save').onclick=saveWeek;
   const del=$('#del');if(del)del.onclick=()=>{if(del.dataset.sure)return delWeek();del.dataset.sure=1;del.textContent='정말 삭제할까요? 한 번 더 누르면 지워져요'};
@@ -699,10 +800,10 @@ async function readPhotos(){
   }finally{btn.disabled=!D.files.length;ctl=null}
 }
 async function saveWeek(){
-  const err=$('#err'),ws=clean(D.words),miss=ws.filter(x=>!x.ko||!x.syn||!x.def).length,btn=$('#save');
-  if(miss){err.textContent=`뜻·동의어·뜻풀이가 비어 있는 단어가 ${miss}개 있어요.`;return}
+  const err=$('#err'),ws=clean(D.words),miss=ws.filter(x=>!x.ko||!x.syn||(D.sub==='en'&&!x.def)).length,btn=$('#save');
+  if(miss){err.textContent=`빈칸이 있는 단어가 ${miss}개 있어요.`;return}
   if(ws.length<4){err.textContent='단어가 4개 이상 있어야 게임을 만들 수 있어요.';return}
-  const id=D.id||'wk'+Date.now(),body={lv:D.lv,title:(D.title||'').trim().slice(0,40)||'단어장',created:D.id?D.created:Date.now(),words:ws};
+  const id=D.id||'wk'+Date.now(),body={sub:D.sub,lv:D.lv,title:(D.title||'').trim().slice(0,40)||'단어장',created:D.id?D.created:Date.now(),words:ws};
   btn.disabled=true;btn.textContent='저장하는 중…';
   try{
     if(db){await db.collection('weeks').doc(id).set(body);dbWeeks=(dbWeeks||[]).filter(w=>w.id!==id).concat({id,...body})}
@@ -841,6 +942,7 @@ app.addEventListener('click',e=>{
   if(e.target.closest('[data-edit]'))editor(weeks.find(x=>x.id===cur));
   if(e.target.closest('[data-home]')){if(ctl)ctl.abort();home(true)}
   if(e.target.closest('[data-prof]'))profiles();
+  const sb=e.target.closest('[data-sub]');if(sb&&S){S.sub=sb.dataset.sub;setWeek((S.curs||{})[S.sub]);save();home();return}
   if(e.target.closest('[data-closet]'))closet();
   const pv=e.target.closest('[data-view]');if(pv){const q=ST.profiles.find(x=>x.id===pv.dataset.view);if(q)pview(q)}
   if(e.target.closest('[data-music]'))toggleBgm();
