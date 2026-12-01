@@ -903,7 +903,7 @@ function settings(){
   <select class="in" id="vsel" aria-label="영어 목소리">${enVoices().sort((x,y)=>vScore(y)-vScore(x)).map(v=>`<option value="${esc(v.name)}" ${VOICE&&VOICE.name===v.name?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')||'<option value="">영어 목소리가 없어요</option>'}</select>
   <button class="btn ghost" id="vtest">들어보기: Hello! Let's study English.</button></div>
   ${inClaude?'':(()=>{const g=getGroup(),link=g?'https://pdroyals.github.io/hokai/#g='+g:'';return `<div class="sec"><h2>가족 그룹 (실시간 연동)</h2>
-    ${g?`<p class="pl">${fbStatus==='on'?'<span class="chip okc">연결됨</span>':fbStatus==='fail'?'<span class="chip">연결 안 됨 · 인터넷을 확인해 주세요</span>':'<span class="chip">연결 중…</span>'} 이 그룹에 들어온 기기끼리 프로필·진도·단어장이 실시간으로 같아져요.</p>
+    ${g?`<p class="pl">${fbStatus==='on'?'<span class="chip okc">연결됨</span>':fbStatus==='denied'?'<span class="chip">저장 권한 없음 · Firestore 규칙을 확인해 주세요</span>':fbStatus==='fail'?'<span class="chip">연결 안 됨 · 인터넷을 확인해 주세요</span>':'<span class="chip">연결 중…</span>'} 이 그룹에 들어온 기기끼리 프로필·진도·단어장이 실시간으로 같아져요.</p>
       <p class="pl">다른 기기에서 아래 링크를 열거나, 그 기기의 이곳에 그룹 코드를 넣으면 같은 그룹이 돼요.</p>
       <textarea class="in" id="glink" readonly>${link}</textarea><div class="row2"><button class="btn ghost" id="gcopy">링크 복사</button><button class="btn ghost" id="gleave">그룹 나가기</button></div>
       <p class="note">그룹 코드: <b>${g}</b> · 가족에게만 알려 주세요</p>`
@@ -1007,7 +1007,7 @@ use('db').then(async d=>{
     dbWeeks=snap.docs.filter(d=>d.exists).map(d=>{const b=d.data()||{};return{id:d.id,sub:typeof b.sub==='string'?b.sub:'en',lv:b.lv==='blue'?'blue':'red',title:String(b.title||'단어장').slice(0,40),created:Number(b.created)||0,words:clean(b.words)}}).filter(w=>w.words.length>=4);
     if(!snap.metadata.fromCache){clearTimeout(t);dbState='ok';ST.local.filter(w=>!snap.docs.some(d=>d.id===w.id)).forEach(w=>{const{id,...body}=w;db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body))).then(()=>{ST.local=ST.local.filter(x=>x.id!==id);save()}).catch(()=>{})})}
     rebuild();if(view==='home')home();
-  },()=>{clearTimeout(t);dbState='off';rebuild();if(view==='home')home()});
+  },e=>{clearTimeout(t);dbState='off';if(fbStatus==='on')fbStatus=(e&&String(e.code||'').includes('permission'))?'denied':'fail';rebuild();if(view==='home')home();if(view==='set')settings()});
   db.collection('profiles').onSnapshot(snap=>{
     let changed=false;
     snap.docs.filter(d=>d.exists&&(d.data()||{}).deleted).forEach(d=>{const i=ST.profiles.findIndex(p=>p.id===d.id);if(i>=0&&view!=='les'){if(S===ST.profiles[i]){S=null;ST.pid=null}ST.profiles.splice(i,1);changed=true}});
