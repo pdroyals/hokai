@@ -906,7 +906,8 @@ function settings(){
     ${g?`<p class="pl">${fbStatus==='on'?'<span class="chip okc">연결됨</span>':fbStatus==='denied'?'<span class="chip">저장 권한 없음 · Firestore 규칙을 확인해 주세요</span>':fbStatus==='fail'?'<span class="chip">연결 안 됨 · 인터넷을 확인해 주세요</span>':'<span class="chip">연결 중…</span>'} 이 그룹에 들어온 기기끼리 프로필·진도·단어장이 실시간으로 같아져요.</p>
       <p class="pl">다른 기기에서 아래 링크를 열거나, 그 기기의 이곳에 그룹 코드를 넣으면 같은 그룹이 돼요.</p>
       <textarea class="in" id="glink" readonly>${link}</textarea><div class="row2"><button class="btn ghost" id="gcopy">링크 복사</button><button class="btn ghost" id="gleave">그룹 나가기</button></div>
-      <p class="note">그룹 코드: <b>${g}</b> · 가족에게만 알려 주세요</p>`
+      <p class="note">그룹 코드: <b>${g}</b> · 가족에게만 알려 주세요</p>
+      <button class="btn" id="gtest" style="margin-top:10px">연결 테스트 · 이 기기 기록 지금 올리기</button>`
     :`<p class="pl">그룹을 만들거나 받은 그룹 코드를 넣으면, 같은 그룹의 모든 기기에서 프로필·진도·단어장이 실시간으로 같아져요.</p>
       <button class="btn" id="gnew">새 가족 그룹 만들기</button><input class="in" id="gin" placeholder="받은 그룹 코드 넣기" style="margin-top:10px"><button class="btn ghost" id="gjoin">그룹 코드로 참여</button>`}
     <p class="err" id="gmsg"></p></div>`})()}
@@ -923,6 +924,14 @@ function settings(){
   const gn=$('#gnew');if(gn)gn.onclick=()=>{setGroup(newGroupCode());location.reload()};
   const gj=$('#gjoin');if(gj)gj.onclick=()=>{let v=$('#gin').value.trim();const ix=v.indexOf('#g=');if(ix>=0)v=new URLSearchParams(v.slice(ix+1)).get('g')||'';if(!GROUP_RE.test(v)){$('#gmsg').textContent='그룹 코드를 다시 확인해 주세요.';return}setGroup(v);location.reload()};
   const gc=$('#gcopy');if(gc)gc.onclick=async()=>{const t=$('#glink');t.select();try{await navigator.clipboard.writeText(t.value);$('#gmsg').textContent='링크를 복사했어요.'}catch(e){$('#gmsg').textContent='위 링크를 길게 눌러 복사해 주세요.'}};
+  const gt=$('#gtest');if(gt)gt.onclick=async()=>{const m=$('#gmsg');gt.disabled=true;m.textContent='확인하는 중…';
+    try{if(!db||!db.collection('profiles').get)throw{code:fbStatus||'not-connected',message:'서버에 연결되지 않았어요'};
+      await db.collection('ping').doc('test').set({t:Date.now()});
+      for(const p of ST.profiles)await db.collection('profiles').doc(p.id).set(JSON.parse(JSON.stringify(p)));
+      for(const w of ST.local){const{id,...body}=w;await db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body)))}
+      const a=await db.collection('profiles').get(),b=await db.collection('weeks').get();
+      m.textContent=`성공! 이 기기에서 프로필 ${ST.profiles.length}개를 올렸어요. 서버에는 지금 프로필 ${a.size}개, 직접 만든 단어장 ${b.size}개가 있어요.`}
+    catch(e){m.textContent='실패: '+((e&&e.code)||'')+' '+((e&&e.message)||String(e)).slice(0,160)}finally{gt.disabled=false}};
   const gl=$('#gleave');if(gl)gl.onclick=()=>{if(!gl.dataset.sure){gl.dataset.sure=1;gl.textContent='정말 나갈까요? 한 번 더';return}setGroup('');location.reload()};
   $('#ex1').onclick=async()=>{const ws=weeks.filter(w=>w!==BUILTIN).map(({id,lv,title,created,words})=>({id,lv,title,created,words}));const c=$('#code');
     if(!ws.length){$('#exmsg').textContent='아직 직접 만든 단어장이 없어요.';return}
@@ -986,6 +995,7 @@ const setGroup=g=>{try{g?localStorage.setItem('hokai_group',g):localStorage.remo
 const newGroupCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',b=crypto.getRandomValues(new Uint8Array(16));return Array.from(b,x=>A[x%A.length]).join('')};
 let fbStatus='';
 function fsAdapter(fs,f,g){return{collection:name=>({
+  get:()=>fs.getDocs(fs.collection(f,'groups',g,name)).then(s=>({size:s.size})),
   doc:id=>({set:data=>fs.setDoc(fs.doc(f,'groups',g,name,id),data),delete:()=>fs.deleteDoc(fs.doc(f,'groups',g,name,id))}),
   onSnapshot:(next,err)=>fs.onSnapshot(fs.collection(f,'groups',g,name),s=>next({docs:s.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()})),metadata:{fromCache:s.metadata.fromCache}}),err)})}}
 async function connectFirebase(){
