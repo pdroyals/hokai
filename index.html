@@ -732,6 +732,21 @@ async function apiCall(prompt,o){
   if(!r.ok)throw{code:r.status===401||r.status===403?'bad_key':r.status===429?'rate_limited':r.status===400?'image_rejected':'upstream_error'};
   const j=await r.json();return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
 }
+const GEM_MODELS=['gemini-2.5-flash','gemini-3-flash-preview','gemini-2.5-flash-lite'];
+function fbSample(){
+  if(inClaude)return null;
+  const call=async(prompt,o={})=>{
+    const[app,ai]=await Promise.all([fbApp(),import(FBV+'firebase-ai.js')]);const A=ai.getAI(app,{backend:new ai.GoogleAIBackend()});
+    const parts=[prompt+'\nReply with only the JSON, no other text.',...await Promise.all([...(o.images||[])].map(async b=>({inlineData:{data:await b64(b),mimeType:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:'image/jpeg'}})))];
+    let last;for(const name of GEM_MODELS){if(o.signal&&o.signal.aborted)throw{code:'cancelled'};
+      try{const m=ai.getGenerativeModel(A,{model:name,generationConfig:{responseMimeType:'application/json'}});const r=await m.generateContent(parts);return r.response.text()}
+      catch(e){last=e;const t=String((e&&e.message)||e);if(!/not found|404|not supported|unsupported/i.test(t))break}}
+    const t=String((last&&last.message)||last);
+    throw{code:/app.?check/i.test(t)?'appcheck':/permission|403|not been used|disabled|API_KEY|not enabled|billing/i.test(t)?'ai_off':/quota|429|exhaust/i.test(t)?'rate_limited':/network|fetch/i.test(t)?'network':'upstream_error',message:t}};
+  const f=(p,o)=>call(p,o).then(text=>({text,truncated:false}));
+  f.json=async(p,o={})=>{const t=await call(p,o),a=t.indexOf('{'),z=t.lastIndexOf('}');try{return JSON.parse(t.slice(a,z+1))}catch(e){throw{code:'invalid_json'}}};
+  f.limits=async()=>({images:{maxCount:5}});f.gemini=1;return f;
+}
 function apiSample(){
   if(inClaude||!KEY())return null;
   const f=(p,o={})=>apiCall(p,o).then(text=>({text,truncated:false}));
@@ -779,7 +794,7 @@ async function readPhotos(){
   const lim=await samp.limits().catch(()=>null);
   if(!lim||!lim.images){stat('badm','이 화면에서는 사진을 보낼 수 없어요. 아래에서 단어를 직접 입력해 주세요.');return}
   btn.disabled=true;ctl=new AbortController();
-  stat('think',`${PANDA()}<span>판다가 단어장을 읽고 있어요…<br><small>30초~1분쯤 걸려요</small></span><button class="stop" id="stop">그만</button>`);
+  stat('think',`${PANDA()}<span>판다가 단어장을 읽고 있어요…<br><small>${samp&&samp.gemini?'Gemini로 읽는 중 · ':''}30초~1분쯤 걸려요</small></span><button class="stop" id="stop">그만</button>`);
   $('#stop').onclick=()=>ctl&&ctl.abort();
   try{
     const blobs=await Promise.all(D.files.slice(0,lim.images.maxCount).map(shrink));
@@ -789,7 +804,7 @@ async function readPhotos(){
     if(r.title&&typeof r.title==='string'&&/^Week \d+$/.test(D.title)){D.title=r.title.replace(/\s+/g,' ').trim().slice(0,40);$('#ti').value=D.title;const l=/blue/i.test(D.title)?'blue':/red/i.test(D.title)?'red':null;if(l){D.lv=l;document.querySelectorAll('[data-elv]').forEach(x=>x.classList.toggle('on',x.dataset.elv===l))}}
     rows();stat('good',`단어 ${add.length}개를 찾았어요! 사진과 다른 곳이 없는지 한 번 확인하고 저장해 주세요.`);
   }catch(e){
-    const m={cancelled:'',not_granted:'Claude 사용을 허락해야 사진을 읽을 수 있어요.',rate_limited:'요청이 많아요. 잠시 후 다시 눌러 주세요.',image_rejected:'이 사진은 읽을 수 없어요. 다른 사진으로 해 주세요.',invalid_json:'단어를 찾지 못했어요. 표가 잘 보이게 밝고 반듯하게 찍어 주세요.',nothing:'단어를 찾지 못했어요. 표가 잘 보이게 밝고 반듯하게 찍어 주세요.',refused:'이 사진은 읽을 수 없어요. 다른 사진으로 해 주세요.',session_expired:'다시 로그인한 뒤 시도해 주세요.',bad_key:'API 키가 맞지 않아요. 부모 설정에서 확인해 주세요.',network:'인터넷 연결을 확인해 주세요.'}[e&&e.code];
+    const m={cancelled:'',not_granted:'Claude 사용을 허락해야 사진을 읽을 수 있어요.',rate_limited:'요청이 많아요. 잠시 후 다시 눌러 주세요.',image_rejected:'이 사진은 읽을 수 없어요. 다른 사진으로 해 주세요.',invalid_json:'단어를 찾지 못했어요. 표가 잘 보이게 밝고 반듯하게 찍어 주세요.',nothing:'단어를 찾지 못했어요. 표가 잘 보이게 밝고 반듯하게 찍어 주세요.',refused:'이 사진은 읽을 수 없어요. 다른 사진으로 해 주세요.',session_expired:'다시 로그인한 뒤 시도해 주세요.',bad_key:'API 키가 맞지 않아요. 부모 설정에서 확인해 주세요.',ai_off:'Firebase에서 AI Logic(Gemini)이 아직 켜지지 않았어요. 부모 설정의 안내를 봐 주세요.',appcheck:'Firebase AI Logic의 App Check 적용을 꺼야 해요. 부모 설정의 안내를 봐 주세요.',network:'인터넷 연결을 확인해 주세요.'}[e&&e.code];
     stat(m===''?'':'badm',m??'문제가 생겼어요. 다시 한 번 눌러 주세요.');
   }finally{btn.disabled=!D.files.length;ctl=null}
 }
@@ -894,7 +909,7 @@ const dec=t=>{t=t.trim();if(t.startsWith('HOKAI:'))t=decodeURIComponent(escape(a
 function settings(){
   view='set';document.body.classList.remove('blue');const k=KEY();
   app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-back aria-label="뒤로">✕</button><h1>부모 설정</h1></div>
-  ${inClaude?'':`<div class="sec" style="margin-top:0"><h2>사진으로 단어 읽기</h2><p class="pl">Claude API 키를 넣으면 단어장 사진을 찍었을 때 단어를 자동으로 읽어 와요. 키는 이 휴대폰에만 저장되고, 사진을 읽을 때 쓴 만큼 Anthropic 요금이 나와요. 키는 <b>console.anthropic.com</b>에서 만들 수 있어요. 아이 휴대폰보다 부모 휴대폰에서 단어장을 만들고, 공유 코드로 보내는 걸 추천해요.</p>
+  ${inClaude?'':`<div class="sec" style="margin-top:0"><h2>사진으로 단어 읽기</h2><p class="pl"><b>키 없이:</b> Firebase에서 AI Logic(Gemini, 무료)을 켜 두면 키 없이 사진을 읽어요. 아래 Claude API 키는 넣지 않아도 돼요.</p><p class="pl">Claude API 키를 넣으면 단어장 사진을 찍었을 때 단어를 자동으로 읽어 와요. 키는 이 휴대폰에만 저장되고, 사진을 읽을 때 쓴 만큼 Anthropic 요금이 나와요. 키는 <b>console.anthropic.com</b>에서 만들 수 있어요. 아이 휴대폰보다 부모 휴대폰에서 단어장을 만들고, 공유 코드로 보내는 걸 추천해요.</p>
   <input class="in" id="key" type="password" autocomplete="off" placeholder="${k?'키가 저장되어 있어요 (바꾸려면 새로 입력)':'sk-ant-로 시작하는 키'}">
   <div class="row2"><button class="btn" id="ksave">키 저장</button>${k?'<button class="btn ghost" id="kdel">키 지우기</button>':''}</div><p class="err" id="kmsg"></p></div>`}
   <div class="sec" style="${inClaude?'margin-top:0':''}"><h2>정답 소리</h2><p class="pl">눌러서 들어보고 마음에 드는 소리를 골라요.</p>
@@ -920,7 +935,7 @@ function settings(){
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('hokai_ok',b.dataset.ok)}catch(e){}document.querySelectorAll('[data-ok]').forEach(x=>x.classList.toggle('on',x===b));sfx('ok',0);setTimeout(()=>sfx('ok',2),650)});
   $('#vtest').onclick=()=>say("Hello! Let's study English.");
   const ks=$('#ksave');if(ks)ks.onclick=()=>{const v=$('#key').value.trim();if(!/^sk-ant-/.test(v)){$('#kmsg').textContent='sk-ant-로 시작하는 키를 넣어 주세요.';return}try{localStorage.setItem('hokai_key',v)}catch(e){}samp=apiSample();settings();$('#kmsg').textContent='저장했어요. 이제 사진 읽기를 쓸 수 있어요.'};
-  const kd=$('#kdel');if(kd)kd.onclick=()=>{try{localStorage.removeItem('hokai_key')}catch(e){}samp=null;settings()};
+  const kd=$('#kdel');if(kd)kd.onclick=()=>{try{localStorage.removeItem('hokai_key')}catch(e){}samp=fbSample();settings()};
   const gn=$('#gnew');if(gn)gn.onclick=()=>{setGroup(newGroupCode());location.reload()};
   const gj=$('#gjoin');if(gj)gj.onclick=()=>{let v=$('#gin').value.trim();const ix=v.indexOf('#g=');if(ix>=0)v=new URLSearchParams(v.slice(ix+1)).get('g')||'';if(!GROUP_RE.test(v)){$('#gmsg').textContent='그룹 코드를 다시 확인해 주세요.';return}setGroup(v);location.reload()};
   const gc=$('#gcopy');if(gc)gc.onclick=async()=>{const t=$('#glink');t.select();try{await navigator.clipboard.writeText(t.value);$('#gmsg').textContent='링크를 복사했어요.'}catch(e){$('#gmsg').textContent='위 링크를 길게 눌러 복사해 주세요.'}};
@@ -979,7 +994,7 @@ document.addEventListener('keydown',e=>{if(!R||view!=='les'||e.target.tagName===
 rebuild();S?home(true):profiles();
 const APP_BUILD=0;
 if(NATIVE()&&APP_BUILD>0)fetch('https://api.github.com/repos/pdroyals/hokai/releases/latest').then(r=>r.json()).then(j=>{const n=+String(j.tag_name||'').replace(/^v1\./,'');if(n>APP_BUILD){const b=document.createElement('a');b.className='upd';b.href='https://github.com/pdroyals/hokai/releases/latest/download/hokai.apk';b.target='_blank';b.rel='noopener';b.textContent=`새 버전(v1.${n})이 나왔어요! 눌러서 받고 설치하세요`;document.body.append(b)}}).catch(()=>{});
-(async()=>{const h=location.hash;
+(async()=>{await 0;const h=location.hash;
   if(h.startsWith('#g=')){const q=new URLSearchParams(h.slice(1)),g=q.get('g')||'',m=q.get('m');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
     if(m){const key='hokai_imp_m_'+m;let done=false;try{done=!!localStorage.getItem(key)}catch(e){}if(!done){try{await importData(await decZ('m='+m));localStorage.setItem(key,'1')}catch(e){}}}
     if(GROUP_RE.test(g)&&g!==getGroup()){setGroup(g);location.reload()}else if(m){if(!S)ST.pid=null;profiles()}return}
@@ -998,15 +1013,16 @@ function fsAdapter(fs,f,g){return{collection:name=>({
   get:()=>fs.getDocs(fs.collection(f,'groups',g,name)).then(s=>({size:s.size})),
   doc:id=>({set:data=>fs.setDoc(fs.doc(f,'groups',g,name,id),data),delete:()=>fs.deleteDoc(fs.doc(f,'groups',g,name,id))}),
   onSnapshot:(next,err)=>fs.onSnapshot(fs.collection(f,'groups',g,name),s=>next({docs:s.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()})),metadata:{fromCache:s.metadata.fromCache}}),err)})}}
+const FBV='https://www.gstatic.com/firebasejs/12.5.0/';let fbAppP=null;
+const fbApp=()=>fbAppP||(fbAppP=import(FBV+'firebase-app.js').then(a=>a.initializeApp(FBCONF)));
 async function connectFirebase(){
   const g=getGroup();if(!g||inClaude)return null;fbStatus='connecting';
-  const B='https://www.gstatic.com/firebasejs/10.12.2/';
-  const job=(async()=>{const[a,au,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-    const app=a.initializeApp(FBCONF);await au.signInAnonymously(au.getAuth(app));return fsAdapter(fs,fs.getFirestore(app),g)})();
+  const job=(async()=>{const[app,au,fs]=await Promise.all([fbApp(),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
+    await au.signInAnonymously(au.getAuth(app));return fsAdapter(fs,fs.getFirestore(app),g)})();
   try{const r=await Promise.race([job,new Promise((_,j)=>setTimeout(()=>j(0),15000))]);fbStatus='on';return r}catch(e){fbStatus='fail';return null}
 }
 const use=n=>inClaude?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-use('sample').then(s=>{samp=s||apiSample()});
+use('sample').then(s=>{samp=s||apiSample()||fbSample()});
 if(!inClaude&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 use('db').then(async d=>{
   if(!d&&!inClaude&&getGroup())d=await connectFirebase();
