@@ -1170,10 +1170,11 @@ function settings(){
   const gc=$('#gcopy');if(gc)gc.onclick=async()=>{const t=$('#glink');t.select();try{await navigator.clipboard.writeText(t.value);$('#gmsg').textContent='링크를 복사했어요.'}catch(e){$('#gmsg').textContent='위 링크를 길게 눌러 복사해 주세요.'}};
   const gt=$('#gtest');if(gt)gt.onclick=async()=>{const m=$('#gmsg');gt.disabled=true;m.textContent='확인하는 중…';
     try{if(!db||!db.collection('profiles').get)throw{code:fbStatus||'not-connected',message:`서버에 연결되지 않았어요. 막힌 단계: ${fbStep||'-'} · 오류: ${fbErr||'-'}`};
-      await db.collection('ping').doc('test').set({t:Date.now()});
+      const T=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:'timeout',message:`서버가 ${ms/1000}초 동안 답하지 않아요. 이 폰의 통신망이 firestore.googleapis.com을 막고 있을 수 있어요.${fbErr==='로그인 건너뜀'?' (로그인 서버도 막혀 있어요)':''}`}),ms))]);
+      await T(db.collection('ping').doc('test').set({t:Date.now()}),15000);
       for(const p of ST.profiles)await db.collection('profiles').doc(p.id).set(JSON.parse(JSON.stringify(p)));
       for(const w of ST.local){const{id,...body}=w;await db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body)))}
-      const a=await db.collection('profiles').get(),b=await db.collection('weeks').get();
+      const a=await T(db.collection('profiles').get(),15000),b=await T(db.collection('weeks').get(),15000);
       m.textContent=`성공! 이 기기에서 프로필 ${ST.profiles.length}개를 올렸어요. 서버에는 지금 프로필 ${a.size}개, 직접 만든 단어장 ${b.size}개가 있어요.`}
     catch(e){m.textContent='실패: '+((e&&e.code)||'')+' '+((e&&e.message)||String(e)).slice(0,260)}finally{gt.disabled=false}};
   const gl=$('#gleave');if(gl)gl.onclick=()=>{if(!gl.dataset.sure){gl.dataset.sure=1;gl.textContent='정말 나갈까요? 한 번 더';return}setGroup('');location.reload()};
@@ -1258,7 +1259,7 @@ const fbApp=()=>fbAppP||(fbAppP=import(FBV+'firebase-app.js').then(a=>a.initiali
 async function connectFirebase(){
   const g=getGroup();if(!g||inClaude)return null;fbStatus='connecting';
   const job=(async()=>{fbStep='프로그램 받기 (www.gstatic.com)';const[app,au,fs]=await Promise.all([fbApp(),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
-    fbStep='로그인 (identitytoolkit / securetoken.googleapis.com)';try{await Promise.race([au.signInAnonymously(au.getAuth(app)),new Promise((_,j)=>setTimeout(()=>j(0),7000))])}catch(e){fbErr='로그인 건너뜀'}fbStep='데이터베이스 (firestore.googleapis.com)';return fsAdapter(fs,fs.getFirestore(app),g)})();
+    fbStep='로그인 (identitytoolkit / securetoken.googleapis.com)';try{await Promise.race([au.signInAnonymously(au.getAuth(app)),new Promise((_,j)=>setTimeout(()=>j(0),7000))])}catch(e){fbErr='로그인 건너뜀'}fbStep='데이터베이스 (firestore.googleapis.com)';let f;try{f=fs.initializeFirestore(app,{experimentalForceLongPolling:true})}catch(e){f=fs.getFirestore(app)}return fsAdapter(fs,f,g)})();
   try{const r=await Promise.race([job,new Promise((_,j)=>setTimeout(()=>j({message:'15초 동안 응답 없음'}),15000))]);fbStatus='on';return r}catch(e){fbStatus='fail';fbErr=String((e&&(e.code||e.message))||e).slice(0,120);return null}
 }
 const use=n=>inClaude?window.claude.use(n).catch(()=>null):Promise.resolve(null);
