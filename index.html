@@ -1172,7 +1172,7 @@ const fbApp=()=>fbAppP||(fbAppP=import(FBV+'firebase-app.js').then(a=>a.initiali
 async function connectFirebase(){
   const g=getGroup();if(!g||inClaude)return null;fbStatus='connecting';
   const job=(async()=>{fbStep='프로그램 받기 (www.gstatic.com)';const[app,au,fs]=await Promise.all([fbApp(),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
-    fbStep='로그인 (identitytoolkit / securetoken.googleapis.com)';await au.signInAnonymously(au.getAuth(app));fbStep='데이터베이스 (firestore.googleapis.com)';return fsAdapter(fs,fs.getFirestore(app),g)})();
+    fbStep='로그인 (identitytoolkit / securetoken.googleapis.com)';try{await Promise.race([au.signInAnonymously(au.getAuth(app)),new Promise((_,j)=>setTimeout(()=>j(0),7000))])}catch(e){fbErr='로그인 건너뜀'}fbStep='데이터베이스 (firestore.googleapis.com)';return fsAdapter(fs,fs.getFirestore(app),g)})();
   try{const r=await Promise.race([job,new Promise((_,j)=>setTimeout(()=>j({message:'15초 동안 응답 없음'}),15000))]);fbStatus='on';return r}catch(e){fbStatus='fail';fbErr=String((e&&(e.code||e.message))||e).slice(0,120);return null}
 }
 const use=n=>inClaude?window.claude.use(n).catch(()=>null):Promise.resolve(null);
