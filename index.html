@@ -478,8 +478,7 @@ function voiceFor(lang){if(lang==='en-US'){if(!VOICE)pickVoice();return VOICE}if
 let ttsC=null,ttsHint=false;
 function noSound(){if(ttsHint)return;ttsHint=true;const b=document.createElement('div');b.className='upd';b.textContent='이 화면에서는 발음이 나오지 않아요. 휴대폰 브라우저나 설치한 호카이 앱(pdroyals.github.io/hokai)에서는 들을 수 있어요.';document.body.append(b);setTimeout(()=>b.remove(),6000)}
 function say(t,lang){lang=lang||(typeof U==='function'&&S?U().tts:'en-US')||'en-US';
-  if(ttsC){ttsC.speak(String(t).slice(0,300),{language:lang.startsWith('en')?'en':lang.slice(0,2),rate:.9}).catch(()=>{});return}
-  if(!('speechSynthesis' in window)&&!NATIVE()){noSound();return}
+  if(!('speechSynthesis' in window)&&!NATIVE()){if(ttsC)ttsC.speak(String(t).slice(0,300),{language:lang.startsWith('en')?'en':lang.slice(0,2),rate:.9}).catch(()=>noSound());else noSound();return}
   try{const T=NATIVE()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;if(T){T.stop().catch(()=>{}).finally(()=>T.speak({text:t,lang,rate:.9,pitch:1,volume:1,category:'playback'}).catch(()=>{}));return}
   const V=voiceFor(lang);const u=new SpeechSynthesisUtterance(t);if(V){u.voice=V;u.lang=V.lang}else u.lang=lang;u.rate=.85;u.pitch=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const SR=32000,SFXC={};
@@ -583,8 +582,9 @@ const BASE_L=[
 {id:'def',name:'뜻풀이·문장',desc:'정의 보고, 빈칸 채우기',icon:'?',make:()=>shuf(W).map(x=>Math.random()<.5?G.def(x):G.sen(x))},
 {id:'tiles',name:'스펠링 블록',desc:'알파벳 조각 맞추기',icon:'abc',make:()=>shuf(W).map(G.tiles)},
 {id:'type',name:'스펠링 쓰기',desc:'듣고 직접 써보기',icon:'✎',make:()=>shuf(W).map(G.type)},
-{id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>{const k=U().kinds;const q=shuf([...W,...W]).slice(0,Math.min(14,W.length*2)).map((x,i)=>G[k[i%k.length]](x));return[match(shuf(W).slice(0,5),'ko'),...shuf(q)]}}];
-const Lx=()=>{const u=U();if(u.chess)return CHL;const o=LN[subOf()]||{};return BASE_L.filter(l=>u.lessons.includes(l.id)).map(l=>o[l.id]?{...l,name:o[l.id][0],desc:o[l.id][1]}:l)};
+{id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>{const k=U().kinds.filter(x=>x!=='syn'||hasSyn());const q=shuf([...W,...W]).slice(0,Math.min(14,W.length*2)).map((x,i)=>G[k[i%k.length]](x));return[match(shuf(W).slice(0,5),'ko'),...shuf(q)]}}];
+const hasSyn=()=>W.filter(x=>x.syn&&x.syn!=='-').length>=4;
+const Lx=()=>{const u=U();if(u.chess)return CHL;const o=LN[subOf()]||{};return BASE_L.filter(l=>u.lessons.includes(l.id)&&(l.id!=='syn'||hasSyn())).map(l=>o[l.id]?{...l,name:o[l.id][0],desc:o[l.id][1]}:l)};
 const weak=()=>W.filter(x=>(P().miss[x.w]||0)>0).sort((a,b)=>P().miss[b.w]-P().miss[a.w]);
 let R=null;
 
@@ -619,7 +619,7 @@ function home(top){
   ${dbState==='load'?'<p class="note">저장된 단어장을 불러오는 중…</p>':dbState==='slow'?'<p class="note">저장된 단어장을 아직 불러오지 못했어요. 잠시 후 다시 보여요.</p>':dbState==='off'?(inClaude?'<p class="note">이 화면에서는 단어장이 이 기기에만 저장돼요.</p>':''):''}
   ${empty?`<div class="empty">${PANDA()}<h2>${subOf()==='en'?LVN[S.level]+' 단계':U().n} 단어장이 아직 없어요</h2><p>${subOf()==='en'?'학원 단어장 사진을 찍어 올리면 판다가 단어를 읽어서 게임을 만들어 줘요.':'단어를 직접 넣어서 단어장을 만들 수 있어요.'}</p><button class="btn red" data-add>${subOf()==='en'?'사진으로 첫 단어장 만들기':'첫 단어장 만들기'}</button></div>`:`<div class="path">${Lx().map((l,i)=>`<div class="node ${pr.done[l.id]?'done':''} ${i===next?'next':''}" style="transform:translateX(${off[i]}px)"><button class="dot" data-go="${l.id}" aria-label="${l.name} 시작">${l.icon}</button><b>${l.name}</b><span>${l.desc}</span></div>`).join('')}</div>
   <button class="review" data-go="review" ${wk.length?'':'disabled'}><span>오답 복습</span><small>${wk.length?`틀린 단어 ${wk.length}개 다시 연습`:'아직 틀린 단어가 없어요'}</small></button>
-  <div class="sec"><h2>${U().chess?'체스 말':cur==='all'?'전체 단어':subOf()==='en'?'이번 주 단어장':'단어장'}</h2><div class="wl">${W.map(x=>`<div class="wi"><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button><div><div class="w">${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)} ${U().lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}</div><div class="k">${esc(x.ko)}${U().synL&&x.syn?` · ${U().synL} <b>${esc(x.syn)}</b>`:''}</div></div></div>`).join('')}</div>
+  <div class="sec"><h2>${U().chess?'체스 말':cur==='all'?'전체 단어':subOf()==='en'?'이번 주 단어장':'단어장'}</h2><div class="wl">${W.map(x=>`<div class="wi"><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button><div><div class="w">${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)} ${U().lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}</div><div class="k">${esc(x.ko)}${U().synL&&x.syn&&x.syn!=='-'?` · ${U().synL} <b>${esc(x.syn)}</b>`:''}</div></div></div>`).join('')}</div>
   ${cur!=='all'&&!U().chess?'<div class="edl"><button class="lnk" data-edit>단어 고치기</button></div>':''}</div>`}</div>`;
   if(top)scrollTo(0,0);
 }
@@ -651,7 +651,7 @@ function check(){
 function wrongHit(w){R.hearts=Math.max(0,R.hearts-1);tone(0);if(w){R.wrong.add(w);P().miss[w]=(P().miss[w]||0)+1}const h=$('#hc');if(h)h.textContent=R.hearts}
 function next(){R.state='ask';if(R.hearts<=0)return fail();R.i++;if(R.i>=R.qs.length)return finish();draw()}
 const B={
-card(q,el){const x=q.x,u=U();el.innerHTML=`<p class="prompt">${u.chess?'체스 말을 익혀요':'새 단어를 익혀요'}</p><div class="card"><div class="row"><div class="w">${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)}</div><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button></div>${u.lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}<div class="ko">${esc(x.ko)}</div><dl>${u.synL&&x.syn?`<dt>${u.synL}</dt><dd>${esc(x.syn)}</dd>`:''}${u.defL&&x.def?`<dt>${u.defL}</dt><dd>${esc(x.def)}</dd>`:''}${x.ex?`<dt>예문</dt><dd>${esc(x.ex).replace('___','<b style="color:var(--red)">'+esc(x.w.toLowerCase())+'</b>')}</dd>`:''}</dl></div>`;say(sayOf(x))},
+card(q,el){const x=q.x,u=U();el.innerHTML=`<p class="prompt">${u.chess?'체스 말을 익혀요':'새 단어를 익혀요'}</p><div class="card"><div class="row"><div class="w">${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)}</div><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button></div>${u.lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}<div class="ko">${esc(x.ko)}</div><dl>${u.synL&&x.syn&&x.syn!=='-'?`<dt>${u.synL}</dt><dd>${esc(x.syn)}</dd>`:''}${u.defL&&x.def?`<dt>${u.defL}</dt><dd>${esc(x.def)}</dd>`:''}${x.ex?`<dt>예문</dt><dd>${esc(x.ex).replace('___','<b style="color:var(--red)">'+esc(x.w.toLowerCase())+'</b>')}</dd>`:''}</dl></div>`;say(sayOf(x))},
 mc(q,el){
   const big=esc(q.big).replace('___','<span class="blank"></span>');
   el.innerHTML=`<p class="prompt">${esc(q.prompt)}</p>${q.big?`<div class="big ${q.small?'sm':''} ${/^[♔-♟]$/.test(q.big)?'chs':''}">${q.speak?`<button class="spk" data-say="${esc(q.speak)}" aria-label="듣기">${SPK}</button>`:''}<span>${big}</span></div>`:''}${q.hint&&R.id!=='final'?`<div class="hint">${q.hint}</div>`:''}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('')}</div>`;
