@@ -228,6 +228,11 @@ button.rk{width:100%;text-align:left;font:inherit;color:inherit}
 .lq{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}.lq b{font-weight:800}.lq small{grid-column:1;color:var(--mute);font-size:13px}.lq .rm{grid-row:1/3;grid-column:2}
 .score{font:900 48px Nunito;color:var(--okd);margin:-6px 0 16px}.score small{display:block;font:400 18px Jua;color:var(--mute)}
 .lgc.lnkc b{color:var(--blue)}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.row3 .btn{min-height:46px;font-size:15px}
+.why{background:var(--card);border-radius:12px;padding:8px 10px;margin:0 0 12px;font-weight:700;font-size:15px;color:var(--ink)}
+.card.gn{margin-bottom:12px;padding:16px}.card.gn b{font:400 20px Jua;color:var(--red)}.card.gn p{margin:6px 0 8px;font-weight:700}
+.sen.ex{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 10px;width:100%;font-size:16px;font-weight:700}.mini-spk{width:18px;height:18px;fill:var(--blue);flex:none}
+.ty2{font:700 18px Nunito;min-height:96px}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
 .wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -364,7 +369,7 @@ const CHL=[
   {id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>shuf([...shuf(CH_PIECES).slice(0,3).map(chName),...shuf(CH_PIECES).slice(0,3).map(chMove),...[0,1,2,3].map(()=>chBoard(CH_PIECES[1+(Math.random()*5|0)])),...shuf(CH_RULES).slice(0,5).map(chRule)])}];
 
 function rebuild(){const m=new Map([['w1',BUILTIN],...BUILTIN_SUBS.map(d=>[d.id,d])]);[...ST.local,...(dbWeeks||[])].forEach(w=>m.set(w.id,w));weeks=[...m.values()].sort((a,b)=>(a.created||0)-(b.created||0));setWeek(S?((S.curs||{})[subOf()]||S.cur):cur)}
-const lvWeeks=()=>{const sb=subOf();return weeks.filter(w=>!isLink(w)&&(w.sub||'en')===sb&&(sb!=='en'||(w.lv||'red')===(S?S.level:'red')))};
+const lvWeeks=()=>{const sb=subOf();return weeks.filter(w=>!w.kind&&(w.sub||'en')===sb&&(sb!=='en'||(w.lv||'red')===(S?S.level:'red')))};
 function setWeek(id){
   if(U().chess){W=CH_PIECES;cur='chess';return}
   const lw=lvWeeks();
@@ -629,6 +634,7 @@ function home(top){
   <div class="stats"><span class="pill">${FIRE}${S.streak||0}일 연속</span><span class="pill">${STAR}${S.xp} XP</span><span class="pill">레슨 ${nd}/${Lx().length}</span></div></div>
   <div class="wrap"><div class="subs" role="tablist" aria-label="과목">${Object.keys(SUBJ).map(k=>`<button class="subb ${subOf()===k?'on':''}" data-sub="${k}">${SUBJ[k].n}</button>`).join('')}</div>${U().chess?'':`<div class="weeks">${lvWeeks().map(w=>`<button class="wk ${w.id===cur?'on':''}" data-wk="${esc(w.id)}">${esc(w.title)}</button>`).join('')}${lvWeeks().length>1?`<button class="wk ${cur==='all'?'on':''}" data-wk="all">전체 복습</button>`:''}<button class="wk add" data-add>${subOf()==='en'?'+ 새 단어장 (사진)':'+ 새 단어장'}</button></div>`}
   ${(()=>{const i=lgi(S.xp),nx=LG[i+1],pc=nx?Math.round((S.xp-LG[i].x)/(nx.x-LG[i].x)*100):100;return `<button class="lgc" data-friends style="--lc:${LG[i].c}">${BADGE(i)}<span><b>${LG[i].n}</b><small>${nx?`${nx.n}까지 ${nx.x-S.xp} XP`:'최고 리그예요!'}</small><i class="lgb"><i style="width:${pc}%"></i></i></span></button>`})()}
+  ${subOf()==='en'?`<button class="lgc lnkc" data-gram style="--lc:#f28b1e"><span class="won" style="background:#f28b1e">G</span><span><b style="color:#c4650b">그래머 시험 대비</b><small>${gramSets().length?`${gramSets().length}개 · 개념 정리, 연습, 실전 테스트`:'그래머 책 사진을 올려 시작해요'}</small></span></button>`:''}
   ${subOf()==='en'?`<button class="lgc lnkc" data-link style="--lc:var(--blue)"><span class="won" style="background:var(--blue)">L</span><span><b>링크 책 시험 대비</b><small>${linkSets().length?`${linkSets().length}개 · 본문 읽기와 실전 테스트`:'시험 범위 사진을 올려 시작해요'}</small></span></button>`:''}
   ${(()=>{const m=money(S,weekKey());return `<button class="lgc mny" data-parent style="--lc:var(--ok)"><span class="won">₩</span><span><b>이번 주 용돈 ${won(m.total)}</b><small>레슨 ${m.lessons}개 · 최대 ${won(RULES.cap)} · 눌러서 모두의 진도 보기</small><i class="lgb"><i style="width:${Math.min(100,Math.round(m.earned/Math.max(1,RULES.cap)*100))}%"></i></i></span></button>`})()}
   ${(()=>{const rc=readyCount(S),nx=Object.keys(SK).filter(id=>skinState(S,id)==='need').sort((a,b)=>SK[a].xp-SK[b].xp)[0];return `<button class="lgc clo ${rc?'has':''}" data-closet style="--lc:var(--gold)"><span class="mini">${humanSVG(myHv(S))}</span><span><b>옷장</b><small>${rc?`받을 수 있는 스킨이 ${rc}개 있어요!`:nx?`${SK[nx].n}까지 ${SK[nx].xp-S.xp} XP`:'스킨을 입어 보세요'}</small></span></button>`})()}
@@ -645,15 +651,15 @@ function start(id){
 }
 function draw(){
   view='les';const q=R.qs[R.i];bgmVol();R.ready=()=>false;R.judge=null;
-  app.innerHTML=`<div class="les"><div class="top"><button class="x" data-home aria-label="그만하기">✕</button><div class="bar"><i style="width:${R.i/R.qs.length*100}%"></i></div>${R.test?`<div class="hearts" style="color:var(--mute)"><b>${R.i+1}/${R.qs.length}</b></div>`:`<div class="hearts">${HEART}<b id="hc">${R.hearts}</b></div>`}</div><div class="q" id="q"></div><div class="foot" id="foot"></div></div>`;
+  app.innerHTML=`<div class="les"><div class="top"><button class="x" data-home aria-label="그만하기">✕</button><div class="bar"><i style="width:${R.i/R.qs.length*100}%"></i></div>${R.test||R.hearts>=99?`<div class="hearts" style="color:var(--mute)"><b>${R.i+1}/${R.qs.length}</b></div>`:`<div class="hearts">${HEART}<b id="hc">${R.hearts}</b></div>`}</div><div class="q" id="q"></div><div class="foot" id="foot"></div></div>`;
   B[q.t](q,$('#q'));foot();
 }
 function foot(){
   const f=$('#foot'),q=R.qs[R.i];f.className='foot';
   if(R.state==='fb'){const r=R.fb;f.classList.add(r.ok?'ok':'bad');
-    f.innerHTML=`<div class="fbt">${r.ok?(R.combo>=5?'멈출 수가 없어요!':R.combo>=3?'대단해요!':['훌륭해요!','정답!','완벽해요!','잘했어요!'][Math.random()*4|0]):'아쉬워요!'}${r.ok&&R.combo>=2?` <span class="combo">${R.combo}연속 정답</span>`:''}</div><div class="fbs">${r.ok?esc(r.extra||''):'정답: <b>'+esc(r.ans)+'</b>'+(q.x?` <br>${esc(q.x.w)} = ${esc(q.x.ko)}`:'')}</div><button class="btn ${r.ok?'':'red'}" id="go">계속하기</button>`;
+    f.innerHTML=`<div class="fbt">${r.ok?(R.combo>=5?'멈출 수가 없어요!':R.combo>=3?'대단해요!':['훌륭해요!','정답!','완벽해요!','잘했어요!'][Math.random()*4|0]):'아쉬워요!'}${r.ok&&R.combo>=2?` <span class="combo">${R.combo}연속 정답</span>`:''}</div><div class="fbs">${r.ok?esc(r.extra||''):'정답: <b>'+esc(r.ans)+'</b>'+(q.x?` <br>${esc(q.x.w)} = ${esc(q.x.ko)}`:'')}</div>${q.why?`<div class="why">${esc(q.why)}</div>`:''}<button class="btn ${r.ok?'':'red'}" id="go">계속하기</button>`;
     $('#go').onclick=next;$('#go').focus();if(r.ok)burst(f);return}
-  if(q.t==='card'||q.t==='read'){f.innerHTML=`<button class="btn" id="go">${q.t==='read'?'다 읽었어요':'알겠어요, 다음!'}</button>`;$('#go').onclick=next;return}
+  if(q.t==='card'||q.t==='read'||q.t==='notes'){f.innerHTML=`<button class="btn" id="go">${q.t==='card'?'알겠어요, 다음!':q.t==='notes'?'다 봤어요':'다 읽었어요'}</button>`;$('#go').onclick=next;return}
   if(q.t==='match'){f.innerHTML='<div class="fbs" style="text-align:center;margin:8px 0;color:var(--mute)">왼쪽과 오른쪽에서 짝을 하나씩 눌러요</div>';return}
   f.innerHTML=`<button class="btn" id="chk" ${R.ready()?'':'disabled'}>확인하기</button>`;$('#chk').onclick=check;
 }
@@ -720,12 +726,12 @@ board(q,el){
 }};
 function streak(){const d=new Date(),t=d.toDateString();d.setDate(d.getDate()-1);if(S.last===t)return;S.streak=S.last===d.toDateString()?(S.streak||0)+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak)}
 function finish(){
-  view='end';const b0=myBadges(S).map(b=>b.id),xp=10+R.ok*2,acc=R.n?Math.round(R.ok/R.n*100):100,li0=lgi(S.xp);S.xp+=xp;const li1=lgi(S.xp);{const k=weekKey();S.wxp=S.wxp&&S.wxp.k===k?{k,v:S.wxp.v+xp}:{k,v:xp}}if(R.id!=='review')P().done[R.id]=true;const st0=S.streak,ls0=S.last;streak();if(R.test){S.lk=S.lk||{};S.lk[R.linkId]=Math.max(S.lk[R.linkId]||0,R.ok)}const aw=awardLesson(R.id,R.id==='link'?'링크 실전 테스트':R.id==='linkread'?'링크 본문 읽기':(Lx().find(l=>l.id===R.id)||{name:'오답 복습'}).name,acc,xp,S.last!==ls0&&S.streak!==st0);push();
+  view='end';const b0=myBadges(S).map(b=>b.id),xp=10+R.ok*2,acc=R.n?Math.round(R.ok/R.n*100):100,li0=lgi(S.xp);S.xp+=xp;const li1=lgi(S.xp);{const k=weekKey();S.wxp=S.wxp&&S.wxp.k===k?{k,v:S.wxp.v+xp}:{k,v:xp}}if(R.id!=='review')P().done[R.id]=true;const st0=S.streak,ls0=S.last;streak();if(R.test){const sid=R.linkId||R.gramId;S.lk=S.lk||{};S.lk[sid]=Math.max(S.lk[sid]||0,R.ok)}const aw=awardLesson(R.id,{link:'링크 실전 테스트',linkread:'링크 본문 읽기',gram:'그래머 실전 테스트',gramprac:'그래머 연습',gramnotes:'그래머 개념 정리'}[R.id]||(Lx().find(l=>l.id===R.id)||{name:'오답 복습'}).name,acc,xp,S.last!==ls0&&S.streak!==st0);if(R.writes&&R.writes.length&&S.log&&S.log[0])S.log[0].w=R.writes.slice(-2).join(' / ').slice(0,200);push();
   const nb=myBadges(S).filter(b=>!b0.includes(b.id));
   const wr=[...R.wrong];
   app.innerHTML=`<div class="end">${PANDA('m')}<h1>${R.test?'테스트 끝!':'레슨 완료!'}</h1>${R.test?`<div class="score"><b>${R.ok}</b> / ${R.total}<small>${R.ok===R.total?'만점이에요!':R.ok>=R.total*.8?'아주 잘했어요!':'틀린 문제를 다시 풀어 봐요'}</small></div>`:''}${li1>li0?`<div class="lgup" style="--lc:${LG[li1].c}">${BADGE(li1,'lg')}<b>${LG[li1].n}로 올라갔어요!</b></div>`:''}${nb.map(b=>`<div class="lgup nbd" style="--lc:${b.c}">${medal(b,1)}<b>새 배지: ${b.n}!</b></div>`).join('')}<div class="tiles3"><div class="st g"><b>+${xp}</b><small>XP</small></div><div class="st o"><b>${acc}%</b><small>정확도</small></div><div class="st r"><b>${S.streak}</b><small>일 연속</small></div></div>
   ${wr.length?`<p class="jua" style="font-size:18px;margin:0 0 8px">한 번 더 보면 좋은 단어</p><div class="wrong">${wr.map(w=>`<button class="chip" data-say="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:'<p class="jua" style="font-size:18px;margin:0 0 24px">틀린 단어 없이 완벽해요!</p>'}
-  ${aw.want?`<p class="money">${aw.give?`용돈 +${won(aw.give)}`:'이번 주 용돈을 다 모았어요!'} <small>이번 주 ${won(aw.week)} / ${won(RULES.cap)}</small></p>`:''}<div class="btns">${R.linkId?`<button class="btn" data-link>링크 책 목록</button><button class="btn ghost" data-ltest="${esc(R.linkId)}">한 번 더 하기</button>`:`<button class="btn" data-home>다음 레슨 고르기</button><button class="btn ghost" data-go="${R.id}">한 번 더 하기</button>`}</div></div>`;sfx(li1>li0||nb.length?'lvl':'win');buzz([40,60,40]);
+  ${aw.want?`<p class="money">${aw.give?`용돈 +${won(aw.give)}`:'이번 주 용돈을 다 모았어요!'} <small>이번 주 ${won(aw.week)} / ${won(RULES.cap)}</small></p>`:''}<div class="btns">${R.gramId?`<button class="btn" data-gram>그래머 목록</button><button class="btn ghost" data-${R.test?'gtest':'gprac'}="${esc(R.gramId)}">한 번 더 하기</button>`:R.linkId?`<button class="btn" data-link>링크 책 목록</button><button class="btn ghost" data-ltest="${esc(R.linkId)}">한 번 더 하기</button>`:`<button class="btn" data-home>다음 레슨 고르기</button><button class="btn ghost" data-go="${R.id}">한 번 더 하기</button>`}</div></div>`;sfx(li1>li0||nb.length?'lvl':'win');buzz([40,60,40]);
 }
 function fail(){view='end';app.innerHTML=`<div class="end">${PANDA('m')}<h1>하트가 다 떨어졌어요</h1><p style="margin:0 0 24px;font-weight:700">괜찮아요! 틀린 단어는 오답 복습에 모아 뒀어요.</p><div class="btns"><button class="btn red" data-go="${R.id}">다시 도전</button><button class="btn ghost" data-home>홈으로</button></div></div>`;sfx('bad');push()}
 
@@ -933,7 +939,7 @@ function needPin(then){
 }
 function awardLesson(lessonId,lessonName,acc,xp,streakUp){
   const wk=weekKey();S.al=S.al||{};const a=S.al[wk]||{e:0,n:0};
-  let amt=lessonId==='review'||lessonId==='linkread'?0:(lessonId==='final'||lessonId==='link'?RULES.final:RULES.lesson);if(streakUp&&S.streak>0&&S.streak%7===0)amt+=RULES.streak;
+  let amt=['review','linkread','gramnotes'].includes(lessonId)?0:(['final','link','gram'].includes(lessonId)?RULES.final:RULES.lesson);if(streakUp&&S.streak>0&&S.streak%7===0)amt+=RULES.streak;
   const give=Math.max(0,Math.min(amt,RULES.cap-a.e));a.e+=give;a.n+=1;S.al[wk]=a;
   const keys=Object.keys(S.al);if(keys.length>10)keys.sort((x,y)=>new Date(...x.split('-').map((v,i)=>i===1?v-1:+v))-new Date(...y.split('-').map((v,i)=>i===1?v-1:+v))).slice(0,keys.length-10).forEach(k=>delete S.al[k]);
   S.log=[{ts:Date.now(),t:lessonName,d:String((R&&R.linkTitle)||wkTitle()).slice(0,40),acc,xp,amt:give},...(S.log||[])].slice(0,30);
@@ -952,7 +958,7 @@ function parent(){
   app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-back aria-label="뒤로">✕</button><h1>모두의 진도 · 용돈</h1></div>
   <p class="note" style="margin:-8px 0 12px">이번 주 ${weekLabel(wk)} · ${db?(inClaude?'이 페이지를 쓰는 기기끼리 함께 보여요':'가족 그룹의 모든 기기에 실시간으로 보여요'):'가족 그룹에 연결하면 다른 기기와 함께 보여요 (부모 설정)'}</p>
   ${ps.length?ps.map(card).join(''):'<p class="pl">아직 프로필이 없어요.</p>'}
-  <div class="sec"><h2>최근 활동</h2>${feed.length?feed.map(l=>`<div class="feed">${AV(l.p)}<div><b>${esc(l.p.name)}</b> ${esc(l.t)} <small>${esc(l.d)} · 정확도 ${l.acc}% · +${won(l.amt)}</small></div><span class="note">${ago(l.ts)}</span></div>`).join(''):'<p class="pl">레슨을 끝내면 여기에 나와요.</p>'}</div>
+  <div class="sec"><h2>최근 활동</h2>${feed.length?feed.map(l=>`<div class="feed">${AV(l.p)}<div><b>${esc(l.p.name)}</b> ${esc(l.t)} <small>${esc(l.d)} · 정확도 ${l.acc}% · +${won(l.amt)}${l.w?` · 쓴 문장: "${esc(l.w)}"`:''}</small></div><span class="note">${ago(l.ts)}</span></div>`).join(''):'<p class="pl">레슨을 끝내면 여기에 나와요.</p>'}</div>
   <div class="sec"><h2>지난주 (${weekLabel(pw)})</h2>${ps.map(p=>{const m=money(p,pw);return `<div class="feed">${AV(p)}<div><b>${esc(p.name)}</b> <small>레슨 ${m.lessons}개 · 용돈 ${won(m.total)} · 받은 돈 ${won(m.paid)}</small></div>${m.due>0?`<button class="sbtn" data-pay="${esc(p.id)}" data-wk="${pw}">${won(m.due)} 지급</button>`:'<span class="note">정산 끝</span>'}</div>`}).join('')}</div>
   <div class="sec"><h2>용돈 규칙</h2><p class="pl">레슨 1개 <b>${won(RULES.lesson)}</b> · 실전 모의고사 <b>${won(RULES.final)}</b> · 7일 연속 보너스 <b>${won(RULES.streak)}</b> · 주간 최대 <b>${won(RULES.cap)}</b> · 시험 보너스 <b>${won(RULES.test)}</b></p>
   <p class="note">노력한 만큼만 받는 방식이에요. 랜덤 보상이나 깎기는 없고, 오답 복습과 실패한 레슨은 용돈에 들어가지 않아요. 보너스는 주간 최대와 따로예요.</p><button class="btn ghost" id="rules">규칙 바꾸기 (부모)</button></div></div>`;
@@ -1034,6 +1040,82 @@ Object.assign(B,{
     const norm=s=>s.toLowerCase().replace(/[^a-z]/g,'');R.ready=()=>inp.value.trim().length>0;R.judge=()=>({ok:norm(inp.value)===norm(sm.answers[q.i]),ans:sm.answers[q.i]})}
 });
 
+/* ---------- 그래머 (문법 시험 대비) ---------- */
+function cleanGram(b){b=b&&typeof b==='object'?b:{};
+  const notes=(Array.isArray(b.notes)?b.notes:[]).map(n=>({h:sstr(n&&n.h,80),ko:sstr(n&&n.ko,300),ex:sstr(n&&n.ex,200)})).filter(n=>n.h||n.ko).slice(0,12);
+  const qs=(Array.isArray(b.qs)?b.qs:[]).map(q=>{if(!q||typeof q!=='object')return null;const why=sstr(q.why,240),t=q.t;
+    if(t==='mc'){const o=(Array.isArray(q.o)?q.o:[]).map(x=>sstr(x,150)).filter(Boolean).slice(0,5),a=Math.round(Number(q.a));return q.q&&o.length>=2&&a>=0&&a<o.length?{t,q:sstr(q.q,300),o,a,why}:null}
+    if(t==='fill'){const a=(Array.isArray(q.a)?q.a:[q.a]).map(x=>sstr(x,40)).filter(Boolean).slice(0,5);return q.q&&a.length?{t,q:sstr(q.q,300),a,why}:null}
+    if(t==='write'){const need=(Array.isArray(q.need)?q.need:[]).map(x=>sstr(x,20).toLowerCase()).filter(Boolean).slice(0,4);return q.q?{t,q:sstr(q.q,300),need,min:Math.min(20,Math.max(3,Math.round(Number(q.min))||6)),why}:null}
+    return null}).filter(Boolean).slice(0,40);
+  return{notes,qs}}
+const isGram=w=>w&&w.kind==='grammar';
+const gramSets=()=>weeks.filter(w=>isGram(w)&&(w.lv||'red')===(S?S.level:'red')).sort((a,b)=>(b.created||0)-(a.created||0));
+const GRAM_PROMPT=`These photos are pages from a Korean elementary student's English grammar book (rule pages, practice pages) and may include a past grammar quiz from the academy.
+Make study material for this week's grammar quiz. Reply with only JSON:
+{"title":"Week 1 - Using Adjective Clauses","notes":[{"h":"who / that - for people","ko":"사람을 꾸밀 때 who나 that을 써요. 형용사절의 주어 역할을 해요.","ex":"The girl who won the race is my sister."}],
+"qs":[{"t":"mc","q":"question","o":["option","option","option"],"a":0,"why":"짧은 한국어 해설"},{"t":"fill","q":"The boy ___ lives next door is my friend.","a":["who","that"],"why":"..."},{"t":"write","q":"Write a sentence about your friend using 'who'.","need":["who"],"min":6,"why":"..."}]}
+Rules:
+- title: week number and grammar topic printed on the page.
+- notes: 4-10 short rule cards in simple English headings, with a Korean explanation (ko) for a 9-year-old and one NEW example sentence each.
+- qs: 22 questions in the style of the academy quiz, mixing: concept questions (mc), choose-the-correct-word questions written like "The girl (who / which) won the race." as mc with the two words as options, fill-in-the-blank (fill, every acceptable answer listed in a), questions that ask which part of a sentence is the clause or what type a word is (mc), and 2 "write your own sentence" tasks (write) with the required words in need.
+- Write NEW sentences about kid-friendly topics; do not copy the book's sentences.
+- why: one or two short Korean sentences explaining the answer.
+- Ignore handwriting and crossed-out text.`;
+let GD=null;
+function gramHome(){
+  view='gram';const gs=gramSets();
+  app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-home aria-label="닫기">✕</button><h1>그래머 시험 대비</h1></div>
+  <p class="note" style="margin:-8px 0 14px">${LVN[S.level]} 단계 · 그래머 책 사진을 올리면 개념 정리와 시험처럼 생긴 문제가 만들어져요</p>
+  ${gs.length?gs.map(w=>{const G=w.gram,b=(S.lk||{})[w.id];return `<div class="pcard"><b class="jua" style="font-size:20px">${esc(w.title)}</b><small class="note">개념 ${G.notes.length}개 · 문제 ${G.qs.length}개${b!=null?` · 최고 점수 ${b}/${G.qs.length}`:''}</small>
+    <div class="row3">${G.notes.length?`<button class="btn ghost" data-gnotes="${esc(w.id)}">개념 정리</button>`:''}<button class="btn ghost" data-gprac="${esc(w.id)}">연습</button><button class="btn" data-gtest="${esc(w.id)}">실전 테스트</button></div></div>`}).join(''):'<div class="empty">'+PANDA()+'<h2>아직 그래머가 없어요</h2><p>이번 주 그래머 책 페이지와 예전 퀴즈를 찍어 올려 주세요.</p></div>'}
+  <button class="btn red" id="gadd">+ 그래머 추가 (사진)</button></div>`;
+  scrollTo(0,0);$('#gadd').onclick=gramEditor;
+}
+function gramEditor(){
+  view='gedit';GD={files:[],data:null,lv:S.level};
+  app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-gram aria-label="뒤로">✕</button><h1>그래머 추가</h1></div>
+  <div class="drop">${CAM}<b>그래머 책 사진 올리기</b><small>규칙 페이지 + 연습 페이지 (+ 예전 퀴즈) 최대 5장</small><input type="file" id="gfi" accept="image/*" multiple aria-label="그래머 사진 선택"></div><div class="thumbs" id="gth"></div>
+  <button class="btn red" id="gread" disabled>사진으로 문제 만들기</button><div class="st2" id="st"></div><div id="gprev"></div></div>`;
+  scrollTo(0,0);
+  $('#gfi').onchange=()=>{GD.files=[...$('#gfi').files].slice(0,5);$('#gth').innerHTML='';GD.files.forEach(f=>{const i=document.createElement('img');i.alt='그래머 사진';i.src=URL.createObjectURL(f);$('#gth').append(i)});$('#gread').disabled=!GD.files.length};
+  $('#gread').onclick=async()=>{const btn=$('#gread');if(!samp){stat('badm','이 화면에서는 사진 읽기를 쓸 수 없어요.');return}
+    btn.disabled=true;ctl=new AbortController();stat('think',`${PANDA()}<span>판다가 그래머를 정리하고 문제를 만들고 있어요…<br><small>1~2분쯤 걸려요</small></span><button class="stop" id="stop">그만</button>`);$('#stop').onclick=()=>ctl&&ctl.abort();
+    try{const blobs=await Promise.all(GD.files.map(shrink));const r=await samp.json(GRAM_PROMPT,{images:blobs,modelTier:'default',signal:ctl.signal});const G=cleanGram(r);if(!G.qs.length)throw{code:'nothing'};
+      GD.data=G;GD.title=sstr(r&&r.title,60)||'그래머';stat('good','개념 정리와 문제를 만들었어요! 확인하고 이상한 문제는 지운 뒤 저장해 주세요.');gramPreview()}
+    catch(e){stat(e&&e.code==='cancelled'?'':'badm',{not_granted:'Claude 사용을 허락해야 사진을 읽을 수 있어요.',rate_limited:'요청이 많아요. 잠시 후 다시 눌러 주세요.',ai_off:'Firebase에서 AI Logic(Gemini)이 아직 켜지지 않았어요.',appcheck:'Firebase AI Logic의 App Check 적용을 꺼야 해요.',network:'인터넷 연결을 확인해 주세요.',nothing:'문제를 만들지 못했어요. 글자가 잘 보이게 다시 찍어 주세요.',invalid_json:'문제를 만들지 못했어요. 다시 눌러 주세요.'}[e&&e.code]||'문제가 생겼어요. 다시 눌러 주세요.')}
+    finally{btn.disabled=!GD.files.length;ctl=null}};
+}
+const gqText=q=>q.t==='mc'?`${esc(q.q)}<small>${q.o.map((o,j)=>`${j===q.a?'<u>':''}${esc(o)}${j===q.a?'</u>':''}`).join(' · ')}</small>`:q.t==='fill'?`${esc(q.q)}<small>정답: ${q.a.map(esc).join(' / ')}</small>`:`${esc(q.q)}<small>직접 쓰기 · 꼭 넣을 단어: ${q.need.map(esc).join(', ')||'-'}</small>`;
+function gramPreview(){const G=GD.data,el=$('#gprev');
+  el.innerHTML=`<label class="lab">제목<input class="in" id="gtt" maxlength="60" value="${esc(GD.title)}"></label>
+  <div class="lab">단계<div class="lv lvb">${['red','blue'].map(l=>`<button data-g2="${l}" class="${GD.lv===l?'on':''}">${LVN[l]}</button>`).join('')}</div></div>
+  <div class="sec"><h2>개념 정리 ${G.notes.length}</h2>${G.notes.map(n=>`<div class="lq"><b>${esc(n.h)}</b><small>${esc(n.ko)} · ${esc(n.ex)}</small></div>`).join('')}</div>
+  <div class="sec"><h2>문제 ${G.qs.length}</h2>${G.qs.map((q,i)=>`<div class="lq"><b>${i+1}. ${gqText(q)}</b><button class="rm" data-gdel="${i}" aria-label="지우기">✕</button></div>`).join('')}</div>
+  <p class="err" id="gerr"></p><button class="btn" id="gsave">저장하고 공부 시작</button>`;
+  el.onclick=e=>{const d=e.target.closest('[data-gdel]');if(d){G.qs.splice(+d.dataset.gdel,1);GD.title=$('#gtt').value;gramPreview()}const l=e.target.closest('[data-g2]');if(l){GD.lv=l.dataset.g2;GD.title=$('#gtt').value;gramPreview()}};
+  $('#gsave').onclick=async()=>{const id='gr'+Date.now(),body={kind:'grammar',sub:'en',lv:GD.lv,title:sstr($('#gtt').value,60)||'그래머',created:Date.now(),gram:G};
+    try{if(db){await db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body)));dbWeeks=(dbWeeks||[]).filter(w=>w.id!==id).concat({id,...body})}else ST.local=ST.local.filter(w=>w.id!==id).concat({id,...body})}
+    catch(e){$('#gerr').textContent='저장하지 못했어요. 다시 눌러 주세요.';return}
+    S.level=GD.lv;push();rebuild();gramHome()};
+}
+function gq(q){if(q.t==='mc')return{...mc(null,q.q,'',q.o[q.a],q.o,/\(.+\/.+\)/.test(q.q)?{keep:1}:{}),why:q.why};if(q.t==='fill')return{t:'gfill',x:null,q:q.q,a:q.a,why:q.why};return{t:'gwrite',x:null,q:q.q,need:q.need,min:q.min,why:q.why}}
+function startGram(id,mode){
+  const w=weeks.find(x=>x.id===id);if(!w)return;const G=w.gram;
+  const qs=mode==='notes'?[{t:'notes',x:null,notes:G.notes,title:w.title}]:(mode==='test'?G.qs:shuf(G.qs)).map(gq);
+  R={id:mode==='notes'?'gramnotes':mode==='test'?'gram':'gramprac',gramId:id,linkTitle:w.title,qs,i:0,hearts:99,ok:0,n:0,wrong:new Set(),state:'ask',combo:0,test:mode==='test',total:qs.length,writes:[]};draw();
+}
+Object.assign(B,{
+  notes(q,el){el.innerHTML=`<p class="prompt">${esc(q.title)} · 개념 정리</p>${q.notes.map(n=>`<div class="card gn"><b>${esc(n.h)}</b><p>${esc(n.ko)}</p>${n.ex?`<button class="sen ex" data-say="${esc(n.ex)}">${SPK.replace('<svg','<svg class="mini-spk"')} ${esc(n.ex)}</button>`:''}</div>`).join('')}`},
+  gfill(q,el){el.innerHTML=`<p class="prompt">빈칸에 알맞은 말을 써요</p><div class="big sm"><span>${esc(q.q).replace(/_{2,}/,'<span class="blank"></span>')}</span></div><input class="ty" id="ty" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="영어로 쓰기" aria-label="빈칸 답">`;
+    const inp=$('#ty');inp.oninput=upd;inp.onkeydown=e=>{if(e.key==='Enter'){R.state==='fb'?next():check()}};setTimeout(()=>inp.focus(),50);
+    const norm=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();R.ready=()=>inp.value.trim().length>0;R.judge=()=>({ok:q.a.some(a=>norm(a)===norm(inp.value)),ans:q.a.join(' / ')})},
+  gwrite(q,el){el.innerHTML=`<p class="prompt">${esc(q.q)}</p><p class="note">꼭 넣을 단어: <b>${q.need.map(esc).join(', ')||'-'}</b> · ${q.min}단어 이상</p><textarea class="in ty2" id="ty" rows="3" placeholder="여기에 문장을 써요" aria-label="내 문장"></textarea>`;
+    const inp=$('#ty');inp.oninput=upd;setTimeout(()=>inp.focus(),50);
+    R.ready=()=>inp.value.trim().length>0;R.judge=()=>{const v=inp.value.trim(),words=v.split(/\s+/).filter(Boolean),low=' '+v.toLowerCase().replace(/[^a-z' ]/g,' ')+' ',miss=q.need.filter(n=>!low.includes(' '+n+' '));R.writes.push(v);
+      return{ok:words.length>=q.min&&!miss.length,ans:miss.length?`'${miss.join("', '")}'를 넣어서 써 봐요`:`${q.min}단어 이상으로 길게 써 봐요`,extra:'잘 썼어요! 부모님께도 보여 드려요.'}}}
+});
+
 function friends(){
   view='friends';const k=weekKey();
   const list=ST.profiles.map(p=>({p,x:p.wxp&&p.wxp.k===k?p.wxp.v:0})).sort((a,b)=>b.p.xp-a.p.xp||b.x-a.x);
@@ -1105,7 +1187,7 @@ function settings(){
 }
 async function importData(o){
   if(!o||o.app!=='hokai')throw 0;let w=0,p=0;
-  for(const x of Array.isArray(o.weeks)?o.weeks:[]){if(x&&x.kind==='link'){const id=String(x.id||'lk'+Date.now()).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40),body={kind:'link',sub:'en',lv:x.lv==='blue'?'blue':'red',title:String(x.title||'링크 책').slice(0,60),created:Number(x.created)||Date.now(),link:cleanLink(x.link)};if(!body.link.mcq.length&&!body.link.tf.length)continue;if(db){await db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body)));dbWeeks=(dbWeeks||[]).filter(v=>v.id!==id).concat({id,...body})}else ST.local=ST.local.filter(v=>v.id!==id).concat({id,...body});w++;continue}const words=clean(x.words);if(words.length<4)continue;const id=String(x.id||'wk'+Date.now()).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||'wk'+Date.now();
+  for(const x of Array.isArray(o.weeks)?o.weeks:[]){if(x&&x.kind==='grammar'){const id=String(x.id||'gr'+Date.now()).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40),body={kind:'grammar',sub:'en',lv:x.lv==='blue'?'blue':'red',title:String(x.title||'그래머').slice(0,60),created:Number(x.created)||Date.now(),gram:cleanGram(x.gram)};if(!body.gram.qs.length)continue;if(db){await db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body)));dbWeeks=(dbWeeks||[]).filter(v=>v.id!==id).concat({id,...body})}else ST.local=ST.local.filter(v=>v.id!==id).concat({id,...body});w++;continue}if(x&&x.kind==='link'){const id=String(x.id||'lk'+Date.now()).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40),body={kind:'link',sub:'en',lv:x.lv==='blue'?'blue':'red',title:String(x.title||'링크 책').slice(0,60),created:Number(x.created)||Date.now(),link:cleanLink(x.link)};if(!body.link.mcq.length&&!body.link.tf.length)continue;if(db){await db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body)));dbWeeks=(dbWeeks||[]).filter(v=>v.id!==id).concat({id,...body})}else ST.local=ST.local.filter(v=>v.id!==id).concat({id,...body});w++;continue}const words=clean(x.words);if(words.length<4)continue;const id=String(x.id||'wk'+Date.now()).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||'wk'+Date.now();
     const body={lv:x.lv==='blue'?'blue':'red',title:String(x.title||'단어장').slice(0,40),created:Number(x.created)||Date.now(),words};
     if(db){await db.collection('weeks').doc(id).set(body);dbWeeks=(dbWeeks||[]).filter(v=>v.id!==id).concat({id,...body})}else ST.local=ST.local.filter(v=>v.id!==id).concat({id,...body});w++}
   for(const x of Array.isArray(o.profiles)?o.profiles:[]){if(!x||!x.id)continue;const r=normP(String(x.id).slice(0,40),x),i=ST.profiles.findIndex(q=>q.id===r.id);if(i<0)ST.profiles.push(r);else if(r.upd>=(ST.profiles[i].upd||0))ST.profiles[i]=r;p++}
@@ -1123,6 +1205,10 @@ app.addEventListener('click',e=>{
   const sb=e.target.closest('[data-sub]');if(sb&&S){S.sub=sb.dataset.sub;setWeek((S.curs||{})[S.sub]);save();home();return}
   if(e.target.closest('[data-parent]'))parent();
   if(e.target.closest('[data-link]')&&S){linkHome();return}
+  if(e.target.closest('[data-gram]')&&S){gramHome();return}
+  const gn=e.target.closest('[data-gnotes]');if(gn){startGram(gn.dataset.gnotes,'notes');return}
+  const gp=e.target.closest('[data-gprac]');if(gp){startGram(gp.dataset.gprac,'prac');return}
+  const gt2=e.target.closest('[data-gtest]');if(gt2){startGram(gt2.dataset.gtest,'test');return}
   const lr=e.target.closest('[data-lread]');if(lr){startLink(lr.dataset.lread,'read');return}
   const lt=e.target.closest('[data-ltest]');if(lt){startLink(lt.dataset.ltest,'test');return}
   const py=e.target.closest('[data-pay]');if(py&&!py.disabled){const id=py.dataset.pay,wk=py.dataset.wk;needPin(()=>{const q=ST.profiles.find(x=>x.id===id);if(!q)return;const m=money(q,wk);if(m.due>0){ledAdd({pid:id,week:wk,type:'paid',amt:m.due});sfx('ok',0)}parent()})}
@@ -1185,7 +1271,7 @@ use('db').then(async d=>{
   if(!db){dbState='off';if(view==='home')home();return}
   const t=setTimeout(()=>{if(dbState==='load'){dbState='slow';if(view==='home')home()}},10000);
   db.collection('weeks').onSnapshot(snap=>{
-    dbWeeks=snap.docs.filter(d=>d.exists).map(d=>{const b=d.data()||{};if(b.kind==='link')return{id:d.id,kind:'link',sub:'en',lv:b.lv==='blue'?'blue':'red',title:String(b.title||'링크 책').slice(0,60),created:Number(b.created)||0,link:cleanLink(b.link)};return{id:d.id,sub:typeof b.sub==='string'?b.sub:'en',lv:b.lv==='blue'?'blue':'red',title:String(b.title||'단어장').slice(0,40),created:Number(b.created)||0,words:clean(b.words)}}).filter(w=>isLink(w)?(w.link.mcq.length+w.link.tf.length>0):w.words.length>=4);
+    dbWeeks=snap.docs.filter(d=>d.exists).map(d=>{const b=d.data()||{};if(b.kind==='grammar')return{id:d.id,kind:'grammar',sub:'en',lv:b.lv==='blue'?'blue':'red',title:String(b.title||'그래머').slice(0,60),created:Number(b.created)||0,gram:cleanGram(b.gram)};if(b.kind==='link')return{id:d.id,kind:'link',sub:'en',lv:b.lv==='blue'?'blue':'red',title:String(b.title||'링크 책').slice(0,60),created:Number(b.created)||0,link:cleanLink(b.link)};return{id:d.id,sub:typeof b.sub==='string'?b.sub:'en',lv:b.lv==='blue'?'blue':'red',title:String(b.title||'단어장').slice(0,40),created:Number(b.created)||0,words:clean(b.words)}}).filter(w=>isGram(w)?w.gram.qs.length>0:isLink(w)?(w.link.mcq.length+w.link.tf.length>0):w.words.length>=4);
     if(!snap.metadata.fromCache){clearTimeout(t);dbState='ok';ST.local.filter(w=>!snap.docs.some(d=>d.id===w.id)).forEach(w=>{const{id,...body}=w;db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body))).then(()=>{ST.local=ST.local.filter(x=>x.id!==id);save()}).catch(()=>{})})}
     rebuild();if(view==='home')home();
   },e=>{clearTimeout(t);dbState='off';if(fbStatus==='on')fbStatus=(e&&String(e.code||'').includes('permission'))?'denied':'fail';rebuild();if(view==='home')home();if(view==='set')settings()});
