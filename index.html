@@ -659,10 +659,14 @@ function home(top){
 }
 function start(id){
   let qs;if(id==='review'){const wk=weak().slice(0,5),u=U();qs=shuf(wk.flatMap(x=>u.chess?[chName(x),chBoard(x),chMove(x)]:[G.ko(x),G[u.kinds.includes('sen')?'sen':'syn'](x),G[u.kinds.includes('tiles')?'tiles':'type'](x)]))}else qs=Lx().find(l=>l.id===id).make();
-  R={id,qs,i:0,hearts:5,ok:0,n:0,wrong:new Set(),state:'ask',combo:0};draw();
+  R={id,qs,i:0,hearts:5,ok:0,n:0,wrong:new Set(),state:'ask',combo:0};R.hintLeft=hintBudget(id);draw();
 }
+function hintBudget(id){const L=Lx().filter(l=>l.id!=='final'),i=L.findIndex(l=>l.id===id),n=Math.max(1,L.length);
+  let b=id==='final'?1:id==='review'?3:i<0?3:i<n/3?99:i<2*n/3?4:2;if(subOf()==='en'&&S&&S.level==='blue'&&b<99)b=Math.ceil(b/2);return b}
+function hintTake(btn){if(R.hintLeft<=0){if(btn){btn.textContent='💡 이번 레슨 힌트를 다 썼어요';btn.disabled=true}return false}R.hintLeft--;return true}
+const hintTag=()=>R.hintLeft>=99?'':` (남은 힌트 ${R.hintLeft})`;
 function draw(){
-  view='les';const q=R.qs[R.i];bgmVol();R.ready=()=>false;R.judge=null;
+  if(R.hintLeft==null)R.hintLeft=3;view='les';const q=R.qs[R.i];bgmVol();R.ready=()=>false;R.judge=null;
   app.innerHTML=`<div class="les"><div class="top"><button class="x" data-home aria-label="그만하기">✕</button><div class="bar"><i style="width:${R.i/R.qs.length*100}%"></i></div>${R.test||R.hearts>=99?`<div class="hearts" style="color:var(--mute)"><b>${R.i+1}/${R.qs.length}</b></div>`:`<div class="hearts">${HEART}<b id="hc">${R.hearts}</b></div>`}</div><div class="q" id="q"></div><div class="foot" id="foot"></div></div>`;
   B[q.t](q,$('#q'));foot();
 }
@@ -688,8 +692,8 @@ const B={
 card(q,el){const x=q.x,u=U();el.innerHTML=`<p class="prompt">${u.chess?'체스 말을 익혀요':'새 단어를 익혀요'}</p><div class="card"><div class="row"><div class="w">${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)}</div><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button></div>${u.lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}<div class="ko">${esc(x.ko)}</div><dl>${u.synL&&x.syn&&x.syn!=='-'?`<dt>${u.synL}</dt><dd>${esc(x.syn)}</dd>`:''}${u.defL&&x.def?`<dt>${u.defL}</dt><dd>${esc(x.def)}</dd>`:''}${x.ex?`<dt>예문</dt><dd>${esc(x.ex).replace('___','<b style="color:var(--red)">'+esc(x.w.toLowerCase())+'</b>')}</dd>`:''}</dl></div>`;say(sayOf(x))},
 mc(q,el){
   const big=esc(q.big).replace('___','<span class="blank"></span>');
-  el.innerHTML=`<p class="prompt">${esc(q.prompt)}</p>${q.big?`<div class="big ${q.small?'sm':''} ${/^[♔-♟]$/.test(q.big)?'chs':''}">${q.speak?`<button class="spk" data-say="${esc(q.speak)}" aria-label="듣기">${SPK}</button>`:''}<span>${big}</span></div>`:''}${q.hint&&R.id!=='final'?`<div class="hint">${q.hint}</div>`:''}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('')}</div>${R.test||q.opts.length<3?'':'<div class="hrow"><button class="hbtn" id="hb">💡 힌트: 틀린 답 하나 지우기</button></div>'}`;
-  const hb=el.querySelector('#hb');if(hb)hb.onclick=()=>{const left=[...el.querySelectorAll('.opt:not(.gone)')].filter(b=>q.opts[b.dataset.i]!==q.ans);if(left.length){const b=left[Math.random()*left.length|0];b.classList.add('gone');b.classList.remove('on');if(R.sel===q.opts[b.dataset.i]){R.sel=null;upd()}}if([...el.querySelectorAll('.opt:not(.gone)')].length<=2)hb.remove();else hb.textContent='💡 하나 더 지우기'};
+  el.innerHTML=`<p class="prompt">${esc(q.prompt)}</p>${q.big?`<div class="big ${q.small?'sm':''} ${/^[♔-♟]$/.test(q.big)?'chs':''}">${q.speak?`<button class="spk" data-say="${esc(q.speak)}" aria-label="듣기">${SPK}</button>`:''}<span>${big}</span></div>`:''}${q.hint&&R.id!=='final'?`<div class="hint">${q.hint}</div>`:''}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('')}</div>${R.test||q.opts.length<3?'':`<div class="hrow"><button class="hbtn" id="hb">💡 힌트: 틀린 답 하나 지우기${hintTag()}</button></div>`}`;
+  const hb=el.querySelector('#hb');if(hb&&R.hintLeft<=0)hintTake(hb);if(hb)hb.onclick=()=>{if(!hintTake(hb))return;const left=[...el.querySelectorAll('.opt:not(.gone)')].filter(b=>q.opts[b.dataset.i]!==q.ans);if(left.length){const b=left[Math.random()*left.length|0];b.classList.add('gone');b.classList.remove('on');if(R.sel===q.opts[b.dataset.i]){R.sel=null;upd()}}if([...el.querySelectorAll('.opt:not(.gone)')].length<=2)hb.remove();else hb.textContent='💡 하나 더 지우기'+hintTag();if(R.hintLeft<=0)hintTake(hb)};
   R.sel=null;R.ready=()=>R.sel!==null;R.judge=()=>({ok:R.sel===q.ans,ans:q.ans});
   el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{el.querySelectorAll('.opt').forEach(o=>o.classList.remove('on'));b.classList.add('on');R.sel=q.opts[b.dataset.i];if(q.sayOpts)say(R.sel);upd()});
 },
@@ -710,14 +714,14 @@ match(q,el){
 tiles(q,el){
   const u=U(),src=String(q.x[u.spell]||q.x.w),word=[...src.toLowerCase()].filter(c=>/\p{L}/u.test(c)).join(''),pools={latin:'abcdefghijklmnopqrstuvwxyz',es:'abcdefghijlmnoprstuvzñáéíó',kana:'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐごじだでどばぶぽ'};
   const extra=[...(pools[u.pool]||pools.latin)].filter(c=>!word.includes(c));const letters=shuf([...word,...shuf(extra).slice(0,2)]).map((c,i)=>({c,i}));let built=[];
-  el.innerHTML=`<p class="prompt">${u.tilesQ||'알파벳을 눌러 단어를 완성해요'}</p><div class="big"><button class="spk" data-say="${esc(sayOf(q.x))}" aria-label="듣기">${SPK}</button><span class="jua">${esc(u.show==='wko'?q.x.w:q.x.ko)}</span></div><p class="def">${esc(u.show==='wko'?q.x.ko:(subOf()==='en'?q.x.def:''))}</p><div class="slots" id="sl"></div><div class="pool" id="pl"></div>${R.test?'':'<div class="hrow"><button class="hbtn" id="hb">💡 힌트: 다음 글자 알려 주기</button></div>'}`;
+  el.innerHTML=`<p class="prompt">${u.tilesQ||'알파벳을 눌러 단어를 완성해요'}</p><div class="big"><button class="spk" data-say="${esc(sayOf(q.x))}" aria-label="듣기">${SPK}</button><span class="jua">${esc(u.show==='wko'?q.x.w:q.x.ko)}</span></div><p class="def">${esc(u.show==='wko'?q.x.ko:(subOf()==='en'?q.x.def:''))}</p><div class="slots" id="sl"></div><div class="pool" id="pl"></div>${R.test?'':`<div class="hrow"><button class="hbtn" id="hb">💡 힌트: 다음 글자 알려 주기${hintTag()}</button></div>`}`;
   const paint=()=>{
     $('#sl').innerHTML=built.map(t=>`<button class="tile" data-b="${t.i}">${t.c}</button>`).join('')+'<span class="sl"></span>'.repeat(Math.max(0,word.length-built.length));
     $('#pl').innerHTML=letters.map(t=>`<button class="tile ${built.includes(t)?'used':''}" data-p="${t.i}">${t.c}</button>`).join('');
     el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const t=letters[b.dataset.p];if(built.length<word.length&&!built.includes(t)){built.push(t);paint();upd()}});
     el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{built=built.filter(t=>t.i!=b.dataset.b);paint();upd()});
   };paint();
-  const hb=el.querySelector('#hb');if(hb)hb.onclick=()=>{let k=0;while(k<built.length&&built[k].c===word[k])k++;built=built.slice(0,k);if(k<word.length){const t=letters.find(t=>t.c===word[k]&&!built.includes(t));if(t)built.push(t)}say(sayOf(q.x));paint();upd();if(built.length>=word.length-1)hb.remove()};
+  const hb=el.querySelector('#hb');if(hb&&R.hintLeft<=0)hintTake(hb);if(hb)hb.onclick=()=>{if(!hintTake(hb))return;let k=0;while(k<built.length&&built[k].c===word[k])k++;built=built.slice(0,k);if(k<word.length){const t=letters.find(t=>t.c===word[k]&&!built.includes(t));if(t)built.push(t)}say(sayOf(q.x));paint();upd();if(built.length>=word.length-1)hb.remove();else{hb.textContent='💡 다음 글자'+hintTag();if(R.hintLeft<=0)hintTake(hb)}};
   R.ready=()=>built.length===word.length;R.judge=()=>({ok:built.map(t=>t.c).join('')===word,ans:src});
 },
 type(q,el){
@@ -726,7 +730,7 @@ type(q,el){
   const sub2=u.show==='w'?`훈(뜻): ${x.def}`:u.show==='wko'?x.ko:(subOf()==='en'?x.def:'');
   el.innerHTML=`<p class="prompt">${u.typeQ}</p><div class="big"><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button>${top}</div><p class="def">${esc(sub2)}</p><input class="ty" id="ty" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="여기에 쓰기" aria-label="답 쓰기"><button class="hbtn" id="hb">힌트 보기</button>`;
   const inp=$('#ty');inp.oninput=upd;inp.onkeydown=e=>{if(e.key==='Enter'){R.state==='fb'?next():check()}};
-  let hn=0;$('#hb').textContent='💡 힌트 보기';$('#hb').onclick=()=>{const c=[...main];hn=Math.min(c.length-1,hn+1);$('#hb').textContent='힌트: '+c.map((ch,i)=>i<hn||ch===' '?ch:'_').join(' ')+`  (${c.length}글자) · 한 글자 더`;say(sayOf(x));inp.focus()};
+  let hn=0;$('#hb').textContent=R.hintLeft>0?'💡 힌트 보기'+hintTag():'💡 이번 레슨 힌트를 다 썼어요';$('#hb').disabled=R.hintLeft<=0;if(R.test)$('#hb').remove();else $('#hb').onclick=()=>{if(R.hintLeft<=0)return;R.hintLeft--;const c=[...main];hn=Math.min(c.length-1,hn+1);$('#hb').textContent='힌트: '+c.map((ch,i)=>i<hn||ch===' '?ch:'_').join(' ')+`  (${c.length}글자)`+(R.hintLeft>0?' · 한 글자 더'+hintTag():' · 힌트 끝');if(R.hintLeft<=0)$('#hb').disabled=true;say(sayOf(x));inp.focus()};
   setTimeout(()=>inp.focus(),50);
   const norm=s=>{s=s.toLowerCase().replace(/[\s\-ー]/g,'');return u.noAccent?s.normalize('NFD').replace(/[̀-ͯ]/g,''):s};
   R.ready=()=>inp.value.trim().length>0;R.judge=()=>({ok:answers.some(a=>norm(inp.value)===norm(a)),ans:main});
@@ -871,7 +875,7 @@ async function delWeek(){
 /* ---------- 프로필 ---------- */
 function profiles(){
   view='prof';document.body.classList.remove('blue');
-  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 5일-모달 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
+  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 5일-힌트조절 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
   scrollTo(0,0);
 }
 function profEdit(p,keep){
@@ -1117,7 +1121,7 @@ function gq(q){if(q.t==='mc')return{...mc(null,q.q,'',q.o[q.a],q.o,/\(.+\/.+\)/.
 function startGram(id,mode){
   const w=weeks.find(x=>x.id===id);if(!w)return;const G=w.gram;
   const qs=mode==='notes'?[{t:'notes',x:null,notes:G.notes,title:w.title}]:(mode==='test'?G.qs:shuf(G.qs).slice(0,12)).map(gq);
-  R={id:mode==='notes'?'gramnotes':mode==='test'?'gram':'gramprac',gramId:id,linkTitle:w.title,qs,i:0,hearts:99,ok:0,n:0,wrong:new Set(),state:'ask',combo:0,test:mode==='test',total:qs.length,writes:[]};draw();
+  R={id:mode==='notes'?'gramnotes':mode==='test'?'gram':'gramprac',gramId:id,linkTitle:w.title,qs,i:0,hearts:99,ok:0,n:0,wrong:new Set(),state:'ask',combo:0,test:mode==='test',total:qs.length,writes:[]};R.hintLeft=S&&S.level==='blue'?2:3;draw();
 }
 Object.assign(B,{
   notes(q,el){el.innerHTML=`<p class="prompt">${esc(q.title)} · 개념 정리</p>${q.notes.map(n=>`<div class="card gn"><b>${esc(n.h)}</b><p>${esc(n.ko)}</p>${n.ex?`<button class="sen ex" data-say="${esc(n.ex)}">${SPK.replace('<svg','<svg class="mini-spk"')} ${esc(n.ex)}</button>`:''}</div>`).join('')}`},
