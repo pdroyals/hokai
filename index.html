@@ -1168,15 +1168,25 @@ function settings(){
   const gn=$('#gnew');if(gn)gn.onclick=()=>{setGroup(newGroupCode());location.reload()};
   const gj=$('#gjoin');if(gj)gj.onclick=()=>{let v=$('#gin').value.trim();const ix=v.indexOf('#g=');if(ix>=0)v=new URLSearchParams(v.slice(ix+1)).get('g')||'';if(!GROUP_RE.test(v)){$('#gmsg').textContent='그룹 코드를 다시 확인해 주세요.';return}setGroup(v);location.reload()};
   const gc=$('#gcopy');if(gc)gc.onclick=async()=>{const t=$('#glink');t.select();try{await navigator.clipboard.writeText(t.value);$('#gmsg').textContent='링크를 복사했어요.'}catch(e){$('#gmsg').textContent='위 링크를 길게 눌러 복사해 주세요.'}};
-  const gt=$('#gtest');if(gt)gt.onclick=async()=>{const m=$('#gmsg');gt.disabled=true;m.textContent='확인하는 중…';
+  const gt=$('#gtest');if(gt)gt.onclick=async()=>{const m=$('#gmsg');gt.disabled=true;const L=[];const say=t=>{L.push(t);m.innerHTML=L.map(esc).join('<br>')};say('확인하는 중… (최대 30초)');
+    const probe=async(name,url)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),10000);try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});let j='';try{j=await r.text()}catch(e){}const st=(j.match(/"status":\s*"([A-Z_]+)"/)||[])[1]||'',msg=(j.match(/"message":\s*"([^"]{0,140})/)||[])[1]||'';return{ok:true,code:r.status,st,msg}}catch(e){return{ok:false,msg:c.signal.aborted?'10초 응답 없음':((e&&e.message)||'통신 오류')}}finally{clearTimeout(tm)}};
+    const g=getGroup(),base=`https://firestore.googleapis.com/v1/projects/${FBCONF.projectId}/databases/(default)/documents/groups/${g}/ping/test?key=${FBCONF.apiKey}`;
+    const r1=await probe('fs',base);let verdict='';
+    if(!r1.ok){say(`① 데이터베이스 서버: 닿지 않음 (${r1.msg})`);verdict='👉 이 폰의 통신망(키즈폰 유해차단·와이파이 필터 등)이 firestore.googleapis.com을 막고 있어요. 와이파이를 끄고 LTE로, 또는 다른 와이파이로 다시 해 보세요.'}
+    else if(r1.code===200||(r1.code===404&&/NOT_FOUND/.test(r1.st)&&!/database/i.test(r1.msg))){say(`① 데이터베이스 서버: 정상 (${r1.code})`)}
+    else if(r1.code===404){say(`① 데이터베이스 서버: 데이터베이스 없음 (${r1.msg})`);verdict='👉 Firebase 콘솔 → Firestore Database에서 "데이터베이스 만들기"가 안 된 상태예요.'}
+    else if(r1.code===403||/PERMISSION/.test(r1.st)){say(`① 데이터베이스 서버: 규칙이 막음 (${r1.st} ${r1.msg})`);verdict='👉 Firestore 규칙을 allow read, write: if g.size() >= 12; 로 바꾸고 "게시"를 눌러 주세요.'}
+    else{say(`① 데이터베이스 서버: ${r1.code} ${r1.st} ${r1.msg}`)}
+    const r2=await probe('auth',`https://identitytoolkit.googleapis.com/v1/projects?key=${FBCONF.apiKey}`);say(`② 로그인 서버: ${r2.ok?'닿음':'닿지 않음 ('+r2.msg+')'}`);
+    if(verdict){say(verdict);gt.disabled=false;return}
     try{if(!db||!db.collection('profiles').get)throw{code:fbStatus||'not-connected',message:`서버에 연결되지 않았어요. 막힌 단계: ${fbStep||'-'} · 오류: ${fbErr||'-'}`};
       const T=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:'timeout',message:`서버가 ${ms/1000}초 동안 답하지 않아요. 이 폰의 통신망이 firestore.googleapis.com을 막고 있을 수 있어요.${fbErr==='로그인 건너뜀'?' (로그인 서버도 막혀 있어요)':''}`}),ms))]);
       await T(db.collection('ping').doc('test').set({t:Date.now()}),15000);
       for(const p of ST.profiles)await db.collection('profiles').doc(p.id).set(JSON.parse(JSON.stringify(p)));
       for(const w of ST.local){const{id,...body}=w;await db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body)))}
       const a=await T(db.collection('profiles').get(),15000),b=await T(db.collection('weeks').get(),15000);
-      m.textContent=`성공! 이 기기에서 프로필 ${ST.profiles.length}개를 올렸어요. 서버에는 지금 프로필 ${a.size}개, 직접 만든 단어장 ${b.size}개가 있어요.`}
-    catch(e){m.textContent='실패: '+((e&&e.code)||'')+' '+((e&&e.message)||String(e)).slice(0,260)}finally{gt.disabled=false}};
+      say(`③ 앱 연결: 성공! 이 기기에서 프로필 ${ST.profiles.length}개를 올렸어요. 서버에는 지금 프로필 ${a.size}개, 직접 만든 단어장 ${b.size}개가 있어요.`)}
+    catch(e){say('③ 앱 연결 실패: '+((e&&e.code)||'')+' '+((e&&e.message)||String(e)).slice(0,260));if(e&&e.code==='timeout')say('👉 서버에는 닿는데 실시간 통신이 막혀요. 앱을 완전히 껐다 켜서 다시 눌러 보고, 그래도 같으면 이 화면을 찍어 보내 주세요.')}finally{gt.disabled=false}};
   const gl=$('#gleave');if(gl)gl.onclick=()=>{if(!gl.dataset.sure){gl.dataset.sure=1;gl.textContent='정말 나갈까요? 한 번 더';return}setGroup('');location.reload()};
   $('#ex1').onclick=async()=>{const ws=weeks.filter(w=>w!==BUILTIN).map(({id,lv,title,created,words})=>({id,lv,title,created,words}));const c=$('#code');
     if(!ws.length){$('#exmsg').textContent='아직 직접 만든 단어장이 없어요.';return}
