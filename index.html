@@ -475,7 +475,12 @@ const NATIVE=()=>{try{return window.Capacitor&&window.Capacitor.isNativePlatform
 const VOX={};try{speechSynthesis.addEventListener('voiceschanged',()=>{for(const k in VOX)delete VOX[k]})}catch(e){}
 function voiceFor(lang){if(lang==='en-US'){if(!VOICE)pickVoice();return VOICE}if(lang in VOX)return VOX[lang];const pre=lang.slice(0,2);let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(pre))}catch(e){}
   const sc=v=>(v.lang.replace('_','-').toLowerCase()===lang.toLowerCase()?10:0)+(/Natural|Neural|Premium|Enhanced|향상|Google/i.test(v.name)?5:0);return VOX[lang]=vs.sort((a,b)=>sc(b)-sc(a))[0]||null}
-function say(t,lang){lang=lang||(typeof U==='function'&&S?U().tts:'en-US')||'en-US';try{const T=NATIVE()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;if(T){T.stop().catch(()=>{}).finally(()=>T.speak({text:t,lang,rate:.9,pitch:1,volume:1,category:'playback'}).catch(()=>{}));return}
+let ttsC=null,ttsHint=false;
+function noSound(){if(ttsHint)return;ttsHint=true;const b=document.createElement('div');b.className='upd';b.textContent='이 화면에서는 발음이 나오지 않아요. 휴대폰 브라우저나 설치한 호카이 앱(pdroyals.github.io/hokai)에서는 들을 수 있어요.';document.body.append(b);setTimeout(()=>b.remove(),6000)}
+function say(t,lang){lang=lang||(typeof U==='function'&&S?U().tts:'en-US')||'en-US';
+  if(ttsC){ttsC.speak(String(t).slice(0,300),{language:lang.startsWith('en')?'en':lang.slice(0,2),rate:.9}).catch(()=>{});return}
+  if(!('speechSynthesis' in window)&&!NATIVE()){noSound();return}
+  try{const T=NATIVE()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;if(T){T.stop().catch(()=>{}).finally(()=>T.speak({text:t,lang,rate:.9,pitch:1,volume:1,category:'playback'}).catch(()=>{}));return}
   const V=voiceFor(lang);const u=new SpeechSynthesisUtterance(t);if(V){u.voice=V;u.lang=V.lang}else u.lang=lang;u.rate=.85;u.pitch=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const SR=32000,SFXC={};
 const okStyle=()=>{try{return localStorage.getItem('hokai_ok')||'ding'}catch(e){return'ding'}};
@@ -1023,6 +1028,7 @@ async function connectFirebase(){
 }
 const use=n=>inClaude?window.claude.use(n).catch(()=>null):Promise.resolve(null);
 use('sample').then(s=>{samp=s||apiSample()||fbSample()});
+if(inClaude)use('tts').then(t=>{ttsC=t||null});
 if(!inClaude&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 use('db').then(async d=>{
   if(!d&&!inClaude&&getGroup())d=await connectFirebase();
