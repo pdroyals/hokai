@@ -214,6 +214,15 @@ button.rk{width:100%;text-align:left;font:inherit;color:inherit}
 .sq.pk::after{content:"";position:absolute;inset:28%;border-radius:50%;background:rgba(45,140,240,.85)}
 .sq.good{box-shadow:inset 0 0 0 4px #2fa84f}.sq.good::after{content:"";position:absolute;inset:28%;border-radius:50%;background:#2fa84f}
 .sq.miss{box-shadow:inset 0 0 0 4px #2fa84f}.sq.wrongsq::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#e5484d;font:900 22px Nunito}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.modal .box{background:var(--bg);border-radius:20px;padding:20px;width:min(100%,380px);display:grid;gap:10px}.modal h2{font-family:Jua;font-weight:400;font-size:22px;margin:0}
+.pcard{border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:12px;margin-bottom:12px;background:var(--card);display:grid;gap:8px}
+.pch{display:flex;align-items:center;gap:10px}.pch b{display:block;font-family:Jua;font-weight:400;font-size:21px}.pch small{color:var(--mute);font-weight:800;font-size:13px}
+.pcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}.pcs b{display:block;font:900 19px Nunito,Jua;white-space:nowrap}.pcs small{color:var(--mute);font-weight:800;font-size:12px}
+.pcard .pl{margin:0}.pcard .btn{min-height:46px;font-size:16px}
+.feed{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.feed .av{width:36px;height:36px}.feed b{font-family:Jua;font-weight:400}.feed small{display:block;color:var(--mute);font-weight:800;font-size:12px}
+.money{font-family:Jua;font-size:22px;color:var(--okd);background:var(--okbg);border-radius:14px;padding:10px;margin:0 0 18px}.money small{display:block;font-family:Nunito;font-weight:800;font-size:13px;color:var(--mute)}
+.lgc.mny .won{width:48px;height:48px;border-radius:50%;background:var(--ok);color:#fff;font:900 24px Nunito;display:grid;place-items:center;flex:none}.lgc.mny b{color:var(--okd)}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
 .wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -280,7 +289,7 @@ const save=()=>{try{localStorage.setItem('vocabgame2',JSON.stringify(ST))}catch(
 let pushing=Promise.resolve();
 const push=()=>{if(!S)return;S.upd=Date.now();save();if(db){const id=S.id,body=JSON.parse(JSON.stringify(S));pushing=pushing.then(()=>db.collection('profiles').doc(id).set(body)).catch(()=>{})}};
 const P=()=>{S.wk=S.wk||{};return S.wk[cur]||(S.wk[cur]={done:{},miss:{}})};
-const normP=(id,b)=>({id,name:String(b.name||'친구').slice(0,20),color:COLORS.includes(b.color)?b.color:COLORS[0],level:b.level==='blue'?'blue':'red',xp:Number(b.xp)||0,streak:Number(b.streak)||0,last:String(b.last||''),wk:b.wk&&typeof b.wk==='object'?b.wk:{},cur:String(b.cur||''),upd:Number(b.upd)||0,best:Number(b.best)||0,sub:typeof b.sub==='string'?b.sub:'en',curs:b.curs&&typeof b.curs==='object'?b.curs:{},av:cleanAv(b.av,b.color),wxp:b.wxp&&typeof b.wxp.k==='string'?{k:b.wxp.k.slice(0,12),v:Number(b.wxp.v)||0}:null,hv:b.hv?b.hv:null,skins:Array.isArray(b.skins)?b.skins.filter(x=>typeof x==='string').slice(0,40):[]});
+const normP=(id,b)=>({id,name:String(b.name||'친구').slice(0,20),color:COLORS.includes(b.color)?b.color:COLORS[0],level:b.level==='blue'?'blue':'red',xp:Number(b.xp)||0,streak:Number(b.streak)||0,last:String(b.last||''),wk:b.wk&&typeof b.wk==='object'?b.wk:{},cur:String(b.cur||''),upd:Number(b.upd)||0,best:Number(b.best)||0,al:b.al&&typeof b.al==='object'?b.al:{},log:Array.isArray(b.log)?b.log.slice(0,30):[],sub:typeof b.sub==='string'?b.sub:'en',curs:b.curs&&typeof b.curs==='object'?b.curs:{},av:cleanAv(b.av,b.color),wxp:b.wxp&&typeof b.wxp.k==='string'?{k:b.wxp.k.slice(0,12),v:Number(b.wxp.v)||0}:null,hv:b.hv?b.hv:null,skins:Array.isArray(b.skins)?b.skins.filter(x=>typeof x==='string').slice(0,40):[]});
 const clean=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object').map(x=>{const t=k=>String(x[k]??'').replace(/\s+/g,' ').trim().slice(0,200);let w=t('w').slice(0,40);w=w.charAt(0).toUpperCase()+w.slice(1);let p=t('p').toLowerCase().replace(/[^a-z]/g,'');if(!POS[p])p=p.startsWith('adv')?'adv':p.startsWith('v')?'v':p.startsWith('adj')||p==='a'?'adj':'n';return{w,p,ko:t('ko'),syn:t('syn'),def:t('def'),ex:t('ex')}}).filter(x=>x.w);
 
 /* ---------- 과목 ---------- */
@@ -615,6 +624,7 @@ function home(top){
   <div class="stats"><span class="pill">${FIRE}${S.streak||0}일 연속</span><span class="pill">${STAR}${S.xp} XP</span><span class="pill">레슨 ${nd}/${Lx().length}</span></div></div>
   <div class="wrap"><div class="subs" role="tablist" aria-label="과목">${Object.keys(SUBJ).map(k=>`<button class="subb ${subOf()===k?'on':''}" data-sub="${k}">${SUBJ[k].n}</button>`).join('')}</div>${U().chess?'':`<div class="weeks">${lvWeeks().map(w=>`<button class="wk ${w.id===cur?'on':''}" data-wk="${esc(w.id)}">${esc(w.title)}</button>`).join('')}${lvWeeks().length>1?`<button class="wk ${cur==='all'?'on':''}" data-wk="all">전체 복습</button>`:''}<button class="wk add" data-add>${subOf()==='en'?'+ 새 단어장 (사진)':'+ 새 단어장'}</button></div>`}
   ${(()=>{const i=lgi(S.xp),nx=LG[i+1],pc=nx?Math.round((S.xp-LG[i].x)/(nx.x-LG[i].x)*100):100;return `<button class="lgc" data-friends style="--lc:${LG[i].c}">${BADGE(i)}<span><b>${LG[i].n}</b><small>${nx?`${nx.n}까지 ${nx.x-S.xp} XP`:'최고 리그예요!'}</small><i class="lgb"><i style="width:${pc}%"></i></i></span></button>`})()}
+  ${(()=>{const m=money(S,weekKey());return `<button class="lgc mny" data-parent style="--lc:var(--ok)"><span class="won">₩</span><span><b>이번 주 용돈 ${won(m.total)}</b><small>레슨 ${m.lessons}개 · 최대 ${won(RULES.cap)} · 눌러서 모두의 진도 보기</small><i class="lgb"><i style="width:${Math.min(100,Math.round(m.earned/Math.max(1,RULES.cap)*100))}%"></i></i></span></button>`})()}
   ${(()=>{const rc=readyCount(S),nx=Object.keys(SK).filter(id=>skinState(S,id)==='need').sort((a,b)=>SK[a].xp-SK[b].xp)[0];return `<button class="lgc clo ${rc?'has':''}" data-closet style="--lc:var(--gold)"><span class="mini">${humanSVG(myHv(S))}</span><span><b>옷장</b><small>${rc?`받을 수 있는 스킨이 ${rc}개 있어요!`:nx?`${SK[nx].n}까지 ${SK[nx].xp-S.xp} XP`:'스킨을 입어 보세요'}</small></span></button>`})()}
   ${dbState==='load'?'<p class="note">저장된 단어장을 불러오는 중…</p>':dbState==='slow'?'<p class="note">저장된 단어장을 아직 불러오지 못했어요. 잠시 후 다시 보여요.</p>':dbState==='off'?(inClaude?'<p class="note">이 화면에서는 단어장이 이 기기에만 저장돼요.</p>':''):''}
   ${empty?`<div class="empty">${PANDA()}<h2>${subOf()==='en'?LVN[S.level]+' 단계':U().n} 단어장이 아직 없어요</h2><p>${subOf()==='en'?'학원 단어장 사진을 찍어 올리면 판다가 단어를 읽어서 게임을 만들어 줘요.':'단어를 직접 넣어서 단어장을 만들 수 있어요.'}</p><button class="btn red" data-add>${subOf()==='en'?'사진으로 첫 단어장 만들기':'첫 단어장 만들기'}</button></div>`:`<div class="path">${Lx().map((l,i)=>`<div class="node ${pr.done[l.id]?'done':''} ${i===next?'next':''}" style="transform:translateX(${off[i]}px)"><button class="dot" data-go="${l.id}" aria-label="${l.name} 시작">${l.icon}</button><b>${l.name}</b><span>${l.desc}</span></div>`).join('')}</div>
@@ -704,12 +714,12 @@ board(q,el){
 }};
 function streak(){const d=new Date(),t=d.toDateString();d.setDate(d.getDate()-1);if(S.last===t)return;S.streak=S.last===d.toDateString()?(S.streak||0)+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak)}
 function finish(){
-  view='end';const b0=myBadges(S).map(b=>b.id),xp=10+R.ok*2,acc=R.n?Math.round(R.ok/R.n*100):100,li0=lgi(S.xp);S.xp+=xp;const li1=lgi(S.xp);{const k=weekKey();S.wxp=S.wxp&&S.wxp.k===k?{k,v:S.wxp.v+xp}:{k,v:xp}}if(R.id!=='review')P().done[R.id]=true;streak();push();
+  view='end';const b0=myBadges(S).map(b=>b.id),xp=10+R.ok*2,acc=R.n?Math.round(R.ok/R.n*100):100,li0=lgi(S.xp);S.xp+=xp;const li1=lgi(S.xp);{const k=weekKey();S.wxp=S.wxp&&S.wxp.k===k?{k,v:S.wxp.v+xp}:{k,v:xp}}if(R.id!=='review')P().done[R.id]=true;const st0=S.streak,ls0=S.last;streak();const aw=awardLesson(R.id,(Lx().find(l=>l.id===R.id)||{name:'오답 복습'}).name,acc,xp,S.last!==ls0&&S.streak!==st0);push();
   const nb=myBadges(S).filter(b=>!b0.includes(b.id));
   const wr=[...R.wrong];
   app.innerHTML=`<div class="end">${PANDA('m')}<h1>레슨 완료!</h1>${li1>li0?`<div class="lgup" style="--lc:${LG[li1].c}">${BADGE(li1,'lg')}<b>${LG[li1].n}로 올라갔어요!</b></div>`:''}${nb.map(b=>`<div class="lgup nbd" style="--lc:${b.c}">${medal(b,1)}<b>새 배지: ${b.n}!</b></div>`).join('')}<div class="tiles3"><div class="st g"><b>+${xp}</b><small>XP</small></div><div class="st o"><b>${acc}%</b><small>정확도</small></div><div class="st r"><b>${S.streak}</b><small>일 연속</small></div></div>
   ${wr.length?`<p class="jua" style="font-size:18px;margin:0 0 8px">한 번 더 보면 좋은 단어</p><div class="wrong">${wr.map(w=>`<button class="chip" data-say="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:'<p class="jua" style="font-size:18px;margin:0 0 24px">틀린 단어 없이 완벽해요!</p>'}
-  <div class="btns"><button class="btn" data-home>다음 레슨 고르기</button><button class="btn ghost" data-go="${R.id}">한 번 더 하기</button></div></div>`;sfx(li1>li0||nb.length?'lvl':'win');buzz([40,60,40]);
+  ${aw.want?`<p class="money">${aw.give?`용돈 +${won(aw.give)}`:'이번 주 용돈을 다 모았어요!'} <small>이번 주 ${won(aw.week)} / ${won(RULES.cap)}</small></p>`:''}<div class="btns"><button class="btn" data-home>다음 레슨 고르기</button><button class="btn ghost" data-go="${R.id}">한 번 더 하기</button></div></div>`;sfx(li1>li0||nb.length?'lvl':'win');buzz([40,60,40]);
 }
 function fail(){view='end';app.innerHTML=`<div class="end">${PANDA('m')}<h1>하트가 다 떨어졌어요</h1><p style="margin:0 0 24px;font-weight:700">괜찮아요! 틀린 단어는 오답 복습에 모아 뒀어요.</p><div class="btns"><button class="btn red" data-go="${R.id}">다시 도전</button><button class="btn ghost" data-home>홈으로</button></div></div>`;sfx('bad');push()}
 
@@ -835,7 +845,7 @@ async function delWeek(){
 /* ---------- 프로필 ---------- */
 function profiles(){
   view='prof';document.body.classList.remove('blue');
-  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button></div>`;
+  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button></div>`;
   scrollTo(0,0);
 }
 function profEdit(p,keep){
@@ -892,6 +902,58 @@ function pview(p){
   ${(p.skins||[]).length?`<div class="sec"><h2>모은 스킨</h2><div class="skl">${p.skins.filter(id=>SK[id]).map(id=>`<div class="bdi on"><span class="mini2">${humanSVG({...myHv(p),wear:id})}</span><small>${SK[id].n}</small></div>`).join('')}</div></div>`:''}</div>`;
   scrollTo(0,0);
 }
+/* ---------- 용돈 · 부모 대시보드 ---------- */
+const RULES={lesson:100,final:300,streak:500,cap:3000,test:1000};
+let LEDGER=[],PINH='',pinOK=0;
+try{const m=JSON.parse(localStorage.getItem('hokai_meta')||'{}');if(m.rules)Object.assign(RULES,m.rules);if(m.pin)PINH=m.pin;if(Array.isArray(m.ledger))LEDGER=m.ledger}catch(e){}
+const saveMeta=()=>{try{localStorage.setItem('hokai_meta',JSON.stringify({rules:RULES,pin:PINH,ledger:db?[]:LEDGER}))}catch(e){}};
+const cleanRules=r=>{const o={};for(const k in RULES){const v=Math.round(Number(r&&r[k]));if(v>=0&&v<=100000)o[k]=v}return o};
+const won=n=>(Number(n)||0).toLocaleString('ko-KR')+'원';
+const weekKeyAt=dt=>{const d=new Date(dt);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const prevWeek=()=>weekKeyAt(Date.now()-7*864e5);
+const weekLabel=k=>{const[y,m,d]=k.split('-').map(Number),s=new Date(y,m-1,d),e=new Date(y,m-1,d+6);return `${m}/${d}~${e.getMonth()+1}/${e.getDate()}`};
+const ago=ts=>{const m=Math.round((Date.now()-ts)/6e4);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
+function money(p,wk){const a=((p.al||{})[wk])||{e:0,n:0},led=LEDGER.filter(l=>l.pid===p.id&&l.week===wk),bonus=led.filter(l=>l.type==='bonus').reduce((s,l)=>s+(Number(l.amt)||0),0),paid=led.filter(l=>l.type==='paid').reduce((s,l)=>s+(Number(l.amt)||0),0),total=a.e+bonus;return{lessons:a.n,earned:a.e,bonus,paid,total,due:Math.max(0,total-paid)}}
+function ledAdd(e){const id='l'+Date.now()+Math.random().toString(36).slice(2,6),row={...e,ts:Date.now()};LEDGER=[...LEDGER,{id,...row}];if(db)db.collection('ledger').doc(id).set(row).catch(()=>{});else saveMeta()}
+function ledDel(id){LEDGER=LEDGER.filter(l=>l.id!==id);if(db)db.collection('ledger').doc(id).delete().catch(()=>{});else saveMeta()}
+function metaSet(id,data){if(db)db.collection('meta').doc(id).set(data).catch(()=>{});saveMeta()}
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hokai:'+t));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}
+function modal(title,html,onOk){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box"><h2>${title}</h2>${html}<p class="err" id="merr"></p><div class="row2"><button class="btn ghost" id="mno">취소</button><button class="btn" id="mok">확인</button></div></div>`;document.body.append(m);
+  const close=()=>m.remove();m.querySelector('#mno').onclick=close;m.querySelector('#mok').onclick=async()=>{const r=await onOk(m);if(r===true)close();else if(typeof r==='string')m.querySelector('#merr').textContent=r};const i=m.querySelector('input');if(i)setTimeout(()=>i.focus(),50)}
+function needPin(then){
+  if(pinOK>Date.now())return then();
+  if(!PINH)return modal('부모 비밀번호 만들기','<p class="pl">용돈 지급·보너스·규칙 변경은 부모님만 할 수 있게 4~6자리 숫자 비밀번호를 정해요. 가족 그룹의 모든 기기에 똑같이 적용돼요.</p><input class="in" id="p1" type="password" inputmode="numeric" maxlength="6" placeholder="새 비밀번호"><input class="in" id="p2" type="password" inputmode="numeric" maxlength="6" placeholder="한 번 더" style="margin-top:8px">',async m=>{const a=m.querySelector('#p1').value,b=m.querySelector('#p2').value;if(!/^\d{4,6}$/.test(a))return '숫자 4~6자리로 써 주세요.';if(a!==b)return '두 번 쓴 비밀번호가 달라요.';PINH=await sha(a);metaSet('pin',{h:PINH});pinOK=Date.now()+5*6e4;setTimeout(then,0);return true});
+  modal('부모 비밀번호','<input class="in" id="p1" type="password" inputmode="numeric" maxlength="6" placeholder="비밀번호">',async m=>{if(await sha(m.querySelector('#p1').value)!==PINH)return '비밀번호가 달라요.';pinOK=Date.now()+5*6e4;setTimeout(then,0);return true});
+}
+function awardLesson(lessonId,lessonName,acc,xp,streakUp){
+  const wk=weekKey();S.al=S.al||{};const a=S.al[wk]||{e:0,n:0};
+  let amt=lessonId==='review'?0:(lessonId==='final'?RULES.final:RULES.lesson);if(streakUp&&S.streak>0&&S.streak%7===0)amt+=RULES.streak;
+  const give=Math.max(0,Math.min(amt,RULES.cap-a.e));a.e+=give;a.n+=1;S.al[wk]=a;
+  const keys=Object.keys(S.al);if(keys.length>10)keys.sort((x,y)=>new Date(...x.split('-').map((v,i)=>i===1?v-1:+v))-new Date(...y.split('-').map((v,i)=>i===1?v-1:+v))).slice(0,keys.length-10).forEach(k=>delete S.al[k]);
+  S.log=[{ts:Date.now(),t:lessonName,d:String(wkTitle()).slice(0,40),acc,xp,amt:give},...(S.log||[])].slice(0,30);
+  return{give,want:amt,week:a.e};
+}
+function parent(){
+  view='parent';document.body.classList.remove('blue');const wk=weekKey(),pw=prevWeek(),ps=ST.profiles.filter(p=>!p.deleted);
+  const feed=ps.flatMap(p=>(p.log||[]).map(l=>({...l,p}))).sort((a,b)=>b.ts-a.ts).slice(0,15);
+  const card=p=>{const m=money(p,wk),wx=p.wxp&&p.wxp.k===wk?p.wxp.v:0,last=LEDGER.filter(l=>l.pid===p.id&&l.week===wk).sort((a,b)=>b.ts-a.ts)[0];
+    return `<div class="pcard"><div class="pch">${AV(p,'lg')}<div><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${p.streak||0}일 연속</small></div></div>
+    <div class="pcs"><div><b>${m.lessons}</b><small>이번 주 레슨</small></div><div><b>${wx}</b><small>이번 주 XP</small></div><div><b>${won(m.total)}</b><small>이번 주 용돈</small></div></div>
+    <p class="pl">레슨 ${won(m.earned)}${m.bonus?` + 보너스 ${won(m.bonus)}`:''} · 받은 돈 ${won(m.paid)} · ${m.due>0?`<span class="chip">줄 돈 ${won(m.due)}</span>`:m.total>0?'<span class="chip okc">지급 완료</span>':'아직 없음'}</p>
+    <div class="row2"><button class="btn" data-pay="${esc(p.id)}" data-wk="${wk}" ${m.due>0?'':'disabled'}>지급 완료로 표시</button><button class="btn ghost" data-bonus="${esc(p.id)}">+ 보너스</button></div>
+    ${last?`<button class="lnk" data-undo="${esc(last.id)}">방금 한 ${last.type==='paid'?'지급 표시':'보너스'}(${won(last.amt)}) 되돌리기</button>`:''}
+    ${(p.log||[]).slice(0,3).map(l=>`<p class="note">· ${esc(l.t)} (${esc(l.d)}) ${l.acc}% · +${won(l.amt)} · ${ago(l.ts)}</p>`).join('')}</div>`};
+  app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-back aria-label="뒤로">✕</button><h1>모두의 진도 · 용돈</h1></div>
+  <p class="note" style="margin:-8px 0 12px">이번 주 ${weekLabel(wk)} · ${db?(inClaude?'이 페이지를 쓰는 기기끼리 함께 보여요':'가족 그룹의 모든 기기에 실시간으로 보여요'):'가족 그룹에 연결하면 다른 기기와 함께 보여요 (부모 설정)'}</p>
+  ${ps.length?ps.map(card).join(''):'<p class="pl">아직 프로필이 없어요.</p>'}
+  <div class="sec"><h2>최근 활동</h2>${feed.length?feed.map(l=>`<div class="feed">${AV(l.p)}<div><b>${esc(l.p.name)}</b> ${esc(l.t)} <small>${esc(l.d)} · 정확도 ${l.acc}% · +${won(l.amt)}</small></div><span class="note">${ago(l.ts)}</span></div>`).join(''):'<p class="pl">레슨을 끝내면 여기에 나와요.</p>'}</div>
+  <div class="sec"><h2>지난주 (${weekLabel(pw)})</h2>${ps.map(p=>{const m=money(p,pw);return `<div class="feed">${AV(p)}<div><b>${esc(p.name)}</b> <small>레슨 ${m.lessons}개 · 용돈 ${won(m.total)} · 받은 돈 ${won(m.paid)}</small></div>${m.due>0?`<button class="sbtn" data-pay="${esc(p.id)}" data-wk="${pw}">${won(m.due)} 지급</button>`:'<span class="note">정산 끝</span>'}</div>`}).join('')}</div>
+  <div class="sec"><h2>용돈 규칙</h2><p class="pl">레슨 1개 <b>${won(RULES.lesson)}</b> · 실전 모의고사 <b>${won(RULES.final)}</b> · 7일 연속 보너스 <b>${won(RULES.streak)}</b> · 주간 최대 <b>${won(RULES.cap)}</b> · 시험 보너스 <b>${won(RULES.test)}</b></p>
+  <p class="note">노력한 만큼만 받는 방식이에요. 랜덤 보상이나 깎기는 없고, 오답 복습과 실패한 레슨은 용돈에 들어가지 않아요. 보너스는 주간 최대와 따로예요.</p><button class="btn ghost" id="rules">규칙 바꾸기 (부모)</button></div></div>`;
+  scrollTo(0,0);
+  $('#rules').onclick=()=>needPin(()=>modal('용돈 규칙',Object.entries({lesson:'레슨 1개',final:'실전 모의고사',streak:'7일 연속 보너스',cap:'주간 최대',test:'시험 보너스'}).map(([k,n])=>`<label class="lab">${n}<input class="in" data-r="${k}" type="number" inputmode="numeric" min="0" step="10" value="${RULES[k]}"></label>`).join(''),m=>{const r={};m.querySelectorAll('[data-r]').forEach(i=>r[i.dataset.r]=i.value);Object.assign(RULES,cleanRules(r));metaSet('rules',{...RULES});parent();return true}));
+}
+
 function friends(){
   view='friends';const k=weekKey();
   const list=ST.profiles.map(p=>({p,x:p.wxp&&p.wxp.k===k?p.wxp.v:0})).sort((a,b)=>b.p.xp-a.p.xp||b.x-a.x);
@@ -979,6 +1041,10 @@ app.addEventListener('click',e=>{
   if(e.target.closest('[data-home]')){if(ctl)ctl.abort();home(true)}
   if(e.target.closest('[data-prof]'))profiles();
   const sb=e.target.closest('[data-sub]');if(sb&&S){S.sub=sb.dataset.sub;setWeek((S.curs||{})[S.sub]);save();home();return}
+  if(e.target.closest('[data-parent]'))parent();
+  const py=e.target.closest('[data-pay]');if(py&&!py.disabled){const id=py.dataset.pay,wk=py.dataset.wk;needPin(()=>{const q=ST.profiles.find(x=>x.id===id);if(!q)return;const m=money(q,wk);if(m.due>0){ledAdd({pid:id,week:wk,type:'paid',amt:m.due});sfx('ok',0)}parent()})}
+  const bo=e.target.closest('[data-bonus]');if(bo){const id=bo.dataset.bonus;needPin(()=>modal('보너스 주기',`<label class="lab">금액<input class="in" id="bamt" type="number" inputmode="numeric" min="10" step="10" value="${RULES.test}"></label><label class="lab">이유<input class="in" id="bwhy" maxlength="30" value="단어시험 목표 달성"></label>`,m=>{const a=Math.round(Number(m.querySelector('#bamt').value));if(!(a>0&&a<=100000))return '금액을 확인해 주세요.';ledAdd({pid:id,week:weekKey(),type:'bonus',amt:a,note:m.querySelector('#bwhy').value.slice(0,30)});sfx('lvl');parent();return true}))}
+  const ud=e.target.closest('[data-undo]');if(ud){const id=ud.dataset.undo;needPin(()=>{ledDel(id);parent()})}
   if(e.target.closest('[data-closet]'))closet();
   const pv=e.target.closest('[data-view]');if(pv){const q=ST.profiles.find(x=>x.id===pv.dataset.view);if(q)pview(q)}
   if(e.target.closest('[data-music]'))toggleBgm();
@@ -1040,6 +1106,8 @@ use('db').then(async d=>{
     if(!snap.metadata.fromCache){clearTimeout(t);dbState='ok';ST.local.filter(w=>!snap.docs.some(d=>d.id===w.id)).forEach(w=>{const{id,...body}=w;db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body))).then(()=>{ST.local=ST.local.filter(x=>x.id!==id);save()}).catch(()=>{})})}
     rebuild();if(view==='home')home();
   },e=>{clearTimeout(t);dbState='off';if(fbStatus==='on')fbStatus=(e&&String(e.code||'').includes('permission'))?'denied':'fail';rebuild();if(view==='home')home();if(view==='set')settings()});
+  db.collection('ledger').onSnapshot(snap=>{LEDGER=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...(d.data()||{})}));if(view==='parent')parent();else if(view==='home')home()},()=>{});
+  db.collection('meta').onSnapshot(snap=>{snap.docs.filter(d=>d.exists).forEach(d=>{const v=d.data()||{};if(d.id==='rules')Object.assign(RULES,cleanRules(v));if(d.id==='pin'&&typeof v.h==='string')PINH=v.h});saveMeta();if(view==='parent')parent()},()=>{});
   db.collection('profiles').onSnapshot(snap=>{
     let changed=false;
     snap.docs.filter(d=>d.exists&&(d.data()||{}).deleted).forEach(d=>{const i=ST.profiles.findIndex(p=>p.id===d.id);if(i>=0&&view!=='les'){if(S===ST.profiles[i]){S=null;ST.pid=null}ST.profiles.splice(i,1);changed=true}});
@@ -1047,7 +1115,7 @@ use('db').then(async d=>{
       if(i<0){ST.profiles.push(r);changed=true}
       else if(r.upd>(ST.profiles[i].upd||0)&&view!=='les'){const wasMe=S===ST.profiles[i];ST.profiles[i]=r;if(wasMe)S=r;changed=true}});
     if(!snap.metadata.fromCache)ST.profiles.forEach(p=>{const rd=snap.docs.find(d=>d.id===p.id),rv=rd?(rd.data()||{}):null;if(!rv||(!rv.deleted&&(p.upd||0)>(Number(rv.upd)||0)))db.collection('profiles').doc(p.id).set(JSON.parse(JSON.stringify(p))).catch(()=>{})});
-    if(changed){save();rebuild();if(view==='friends')friends();else if(view==='prof')profiles();else if(view==='home')home();else if(view==='set')settings()}
+    if(changed){save();rebuild();if(view==='parent')parent();else if(view==='friends')friends();else if(view==='prof')profiles();else if(view==='home')home();else if(view==='set')settings()}
   },()=>{});
 });
 }
