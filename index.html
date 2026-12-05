@@ -223,6 +223,11 @@ button.rk{width:100%;text-align:left;font:inherit;color:inherit}
 .feed{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.feed .av{width:36px;height:36px}.feed b{font-family:Jua;font-weight:400}.feed small{display:block;color:var(--mute);font-weight:800;font-size:12px}
 .money{font-family:Jua;font-size:22px;color:var(--okd);background:var(--okbg);border-radius:14px;padding:10px;margin:0 0 18px}.money small{display:block;font-family:Nunito;font-weight:800;font-size:13px;color:var(--mute)}
 .lgc.mny .won{width:48px;height:48px;border-radius:50%;background:var(--ok);color:#fff;font:900 24px Nunito;display:grid;place-items:center;flex:none}.lgc.mny b{color:var(--okd)}
+.psg p{line-height:1.9;font-size:18px;margin:0 0 14px}.sen{display:inline;text-align:left;font:inherit;font-size:18px;color:var(--ink);padding:2px 2px;border-radius:6px}.sen:active,.sen:focus-visible{background:var(--soft)}
+.psg2{font-size:18px;line-height:1.9;border:2px solid var(--line);border-radius:16px;padding:14px;margin:0 0 16px}.bnow{background:var(--gold);color:#3a2a00;font-weight:900;border-radius:8px;padding:2px 8px}.bdone{color:var(--mute);font-weight:800}
+.lq{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}.lq b{font-weight:800}.lq small{grid-column:1;color:var(--mute);font-size:13px}.lq .rm{grid-row:1/3;grid-column:2}
+.score{font:900 48px Nunito;color:var(--okd);margin:-6px 0 16px}.score small{display:block;font:400 18px Jua;color:var(--mute)}
+.lgc.lnkc b{color:var(--blue)}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
 .wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -359,7 +364,7 @@ const CHL=[
   {id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>shuf([...shuf(CH_PIECES).slice(0,3).map(chName),...shuf(CH_PIECES).slice(0,3).map(chMove),...[0,1,2,3].map(()=>chBoard(CH_PIECES[1+(Math.random()*5|0)])),...shuf(CH_RULES).slice(0,5).map(chRule)])}];
 
 function rebuild(){const m=new Map([['w1',BUILTIN],...BUILTIN_SUBS.map(d=>[d.id,d])]);[...ST.local,...(dbWeeks||[])].forEach(w=>m.set(w.id,w));weeks=[...m.values()].sort((a,b)=>(a.created||0)-(b.created||0));setWeek(S?((S.curs||{})[subOf()]||S.cur):cur)}
-const lvWeeks=()=>{const sb=subOf();return weeks.filter(w=>(w.sub||'en')===sb&&(sb!=='en'||(w.lv||'red')===(S?S.level:'red')))};
+const lvWeeks=()=>{const sb=subOf();return weeks.filter(w=>!isLink(w)&&(w.sub||'en')===sb&&(sb!=='en'||(w.lv||'red')===(S?S.level:'red')))};
 function setWeek(id){
   if(U().chess){W=CH_PIECES;cur='chess';return}
   const lw=lvWeeks();
@@ -624,6 +629,7 @@ function home(top){
   <div class="stats"><span class="pill">${FIRE}${S.streak||0}일 연속</span><span class="pill">${STAR}${S.xp} XP</span><span class="pill">레슨 ${nd}/${Lx().length}</span></div></div>
   <div class="wrap"><div class="subs" role="tablist" aria-label="과목">${Object.keys(SUBJ).map(k=>`<button class="subb ${subOf()===k?'on':''}" data-sub="${k}">${SUBJ[k].n}</button>`).join('')}</div>${U().chess?'':`<div class="weeks">${lvWeeks().map(w=>`<button class="wk ${w.id===cur?'on':''}" data-wk="${esc(w.id)}">${esc(w.title)}</button>`).join('')}${lvWeeks().length>1?`<button class="wk ${cur==='all'?'on':''}" data-wk="all">전체 복습</button>`:''}<button class="wk add" data-add>${subOf()==='en'?'+ 새 단어장 (사진)':'+ 새 단어장'}</button></div>`}
   ${(()=>{const i=lgi(S.xp),nx=LG[i+1],pc=nx?Math.round((S.xp-LG[i].x)/(nx.x-LG[i].x)*100):100;return `<button class="lgc" data-friends style="--lc:${LG[i].c}">${BADGE(i)}<span><b>${LG[i].n}</b><small>${nx?`${nx.n}까지 ${nx.x-S.xp} XP`:'최고 리그예요!'}</small><i class="lgb"><i style="width:${pc}%"></i></i></span></button>`})()}
+  ${subOf()==='en'?`<button class="lgc lnkc" data-link style="--lc:var(--blue)"><span class="won" style="background:var(--blue)">L</span><span><b>링크 책 시험 대비</b><small>${linkSets().length?`${linkSets().length}개 · 본문 읽기와 실전 테스트`:'시험 범위 사진을 올려 시작해요'}</small></span></button>`:''}
   ${(()=>{const m=money(S,weekKey());return `<button class="lgc mny" data-parent style="--lc:var(--ok)"><span class="won">₩</span><span><b>이번 주 용돈 ${won(m.total)}</b><small>레슨 ${m.lessons}개 · 최대 ${won(RULES.cap)} · 눌러서 모두의 진도 보기</small><i class="lgb"><i style="width:${Math.min(100,Math.round(m.earned/Math.max(1,RULES.cap)*100))}%"></i></i></span></button>`})()}
   ${(()=>{const rc=readyCount(S),nx=Object.keys(SK).filter(id=>skinState(S,id)==='need').sort((a,b)=>SK[a].xp-SK[b].xp)[0];return `<button class="lgc clo ${rc?'has':''}" data-closet style="--lc:var(--gold)"><span class="mini">${humanSVG(myHv(S))}</span><span><b>옷장</b><small>${rc?`받을 수 있는 스킨이 ${rc}개 있어요!`:nx?`${SK[nx].n}까지 ${SK[nx].xp-S.xp} XP`:'스킨을 입어 보세요'}</small></span></button>`})()}
   ${dbState==='load'?'<p class="note">저장된 단어장을 불러오는 중…</p>':dbState==='slow'?'<p class="note">저장된 단어장을 아직 불러오지 못했어요. 잠시 후 다시 보여요.</p>':dbState==='off'?(inClaude?'<p class="note">이 화면에서는 단어장이 이 기기에만 저장돼요.</p>':''):''}
@@ -639,7 +645,7 @@ function start(id){
 }
 function draw(){
   view='les';const q=R.qs[R.i];bgmVol();R.ready=()=>false;R.judge=null;
-  app.innerHTML=`<div class="les"><div class="top"><button class="x" data-home aria-label="그만하기">✕</button><div class="bar"><i style="width:${R.i/R.qs.length*100}%"></i></div><div class="hearts">${HEART}<b id="hc">${R.hearts}</b></div></div><div class="q" id="q"></div><div class="foot" id="foot"></div></div>`;
+  app.innerHTML=`<div class="les"><div class="top"><button class="x" data-home aria-label="그만하기">✕</button><div class="bar"><i style="width:${R.i/R.qs.length*100}%"></i></div>${R.test?`<div class="hearts" style="color:var(--mute)"><b>${R.i+1}/${R.qs.length}</b></div>`:`<div class="hearts">${HEART}<b id="hc">${R.hearts}</b></div>`}</div><div class="q" id="q"></div><div class="foot" id="foot"></div></div>`;
   B[q.t](q,$('#q'));foot();
 }
 function foot(){
@@ -647,7 +653,7 @@ function foot(){
   if(R.state==='fb'){const r=R.fb;f.classList.add(r.ok?'ok':'bad');
     f.innerHTML=`<div class="fbt">${r.ok?(R.combo>=5?'멈출 수가 없어요!':R.combo>=3?'대단해요!':['훌륭해요!','정답!','완벽해요!','잘했어요!'][Math.random()*4|0]):'아쉬워요!'}${r.ok&&R.combo>=2?` <span class="combo">${R.combo}연속 정답</span>`:''}</div><div class="fbs">${r.ok?esc(r.extra||''):'정답: <b>'+esc(r.ans)+'</b>'+(q.x?` <br>${esc(q.x.w)} = ${esc(q.x.ko)}`:'')}</div><button class="btn ${r.ok?'':'red'}" id="go">계속하기</button>`;
     $('#go').onclick=next;$('#go').focus();if(r.ok)burst(f);return}
-  if(q.t==='card'){f.innerHTML='<button class="btn" id="go">알겠어요, 다음!</button>';$('#go').onclick=next;return}
+  if(q.t==='card'||q.t==='read'){f.innerHTML=`<button class="btn" id="go">${q.t==='read'?'다 읽었어요':'알겠어요, 다음!'}</button>`;$('#go').onclick=next;return}
   if(q.t==='match'){f.innerHTML='<div class="fbs" style="text-align:center;margin:8px 0;color:var(--mute)">왼쪽과 오른쪽에서 짝을 하나씩 눌러요</div>';return}
   f.innerHTML=`<button class="btn" id="chk" ${R.ready()?'':'disabled'}>확인하기</button>`;$('#chk').onclick=check;
 }
@@ -655,7 +661,7 @@ const upd=()=>{const c=$('#chk');if(c)c.disabled=!R.ready()};
 function check(){
   if(!R.ready()||R.state!=='ask')return;const q=R.qs[R.i],r=R.judge();R.n++;
   if(r.ok){R.ok++;R.combo++;sfx('ok',R.combo-1);buzz(30);if(R.id==='review'&&q.x&&P().miss[q.x.w])P().miss[q.x.w]--}
-  else{R.combo=0;wrongHit(q.x&&q.x.w);R.qs.push(q.t==='mc'?{...q,opts:q.prompt.includes('품사')?q.opts:shuf(q.opts)}:q)}
+  else{R.combo=0;wrongHit(q.x&&q.x.w);if(!R.test)R.qs.push(q.t==='mc'?{...q,opts:q.prompt.includes('품사')?q.opts:shuf(q.opts)}:q)}
   R.state='fb';R.fb=r;$('#q').classList.add('lock');save();foot();
 }
 function wrongHit(w){R.hearts=Math.max(0,R.hearts-1);tone(0);if(w){R.wrong.add(w);P().miss[w]=(P().miss[w]||0)+1}const h=$('#hc');if(h)h.textContent=R.hearts}
@@ -714,12 +720,12 @@ board(q,el){
 }};
 function streak(){const d=new Date(),t=d.toDateString();d.setDate(d.getDate()-1);if(S.last===t)return;S.streak=S.last===d.toDateString()?(S.streak||0)+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak)}
 function finish(){
-  view='end';const b0=myBadges(S).map(b=>b.id),xp=10+R.ok*2,acc=R.n?Math.round(R.ok/R.n*100):100,li0=lgi(S.xp);S.xp+=xp;const li1=lgi(S.xp);{const k=weekKey();S.wxp=S.wxp&&S.wxp.k===k?{k,v:S.wxp.v+xp}:{k,v:xp}}if(R.id!=='review')P().done[R.id]=true;const st0=S.streak,ls0=S.last;streak();const aw=awardLesson(R.id,(Lx().find(l=>l.id===R.id)||{name:'오답 복습'}).name,acc,xp,S.last!==ls0&&S.streak!==st0);push();
+  view='end';const b0=myBadges(S).map(b=>b.id),xp=10+R.ok*2,acc=R.n?Math.round(R.ok/R.n*100):100,li0=lgi(S.xp);S.xp+=xp;const li1=lgi(S.xp);{const k=weekKey();S.wxp=S.wxp&&S.wxp.k===k?{k,v:S.wxp.v+xp}:{k,v:xp}}if(R.id!=='review')P().done[R.id]=true;const st0=S.streak,ls0=S.last;streak();if(R.test){S.lk=S.lk||{};S.lk[R.linkId]=Math.max(S.lk[R.linkId]||0,R.ok)}const aw=awardLesson(R.id,R.id==='link'?'링크 실전 테스트':R.id==='linkread'?'링크 본문 읽기':(Lx().find(l=>l.id===R.id)||{name:'오답 복습'}).name,acc,xp,S.last!==ls0&&S.streak!==st0);push();
   const nb=myBadges(S).filter(b=>!b0.includes(b.id));
   const wr=[...R.wrong];
-  app.innerHTML=`<div class="end">${PANDA('m')}<h1>레슨 완료!</h1>${li1>li0?`<div class="lgup" style="--lc:${LG[li1].c}">${BADGE(li1,'lg')}<b>${LG[li1].n}로 올라갔어요!</b></div>`:''}${nb.map(b=>`<div class="lgup nbd" style="--lc:${b.c}">${medal(b,1)}<b>새 배지: ${b.n}!</b></div>`).join('')}<div class="tiles3"><div class="st g"><b>+${xp}</b><small>XP</small></div><div class="st o"><b>${acc}%</b><small>정확도</small></div><div class="st r"><b>${S.streak}</b><small>일 연속</small></div></div>
+  app.innerHTML=`<div class="end">${PANDA('m')}<h1>${R.test?'테스트 끝!':'레슨 완료!'}</h1>${R.test?`<div class="score"><b>${R.ok}</b> / ${R.total}<small>${R.ok===R.total?'만점이에요!':R.ok>=R.total*.8?'아주 잘했어요!':'틀린 문제를 다시 풀어 봐요'}</small></div>`:''}${li1>li0?`<div class="lgup" style="--lc:${LG[li1].c}">${BADGE(li1,'lg')}<b>${LG[li1].n}로 올라갔어요!</b></div>`:''}${nb.map(b=>`<div class="lgup nbd" style="--lc:${b.c}">${medal(b,1)}<b>새 배지: ${b.n}!</b></div>`).join('')}<div class="tiles3"><div class="st g"><b>+${xp}</b><small>XP</small></div><div class="st o"><b>${acc}%</b><small>정확도</small></div><div class="st r"><b>${S.streak}</b><small>일 연속</small></div></div>
   ${wr.length?`<p class="jua" style="font-size:18px;margin:0 0 8px">한 번 더 보면 좋은 단어</p><div class="wrong">${wr.map(w=>`<button class="chip" data-say="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:'<p class="jua" style="font-size:18px;margin:0 0 24px">틀린 단어 없이 완벽해요!</p>'}
-  ${aw.want?`<p class="money">${aw.give?`용돈 +${won(aw.give)}`:'이번 주 용돈을 다 모았어요!'} <small>이번 주 ${won(aw.week)} / ${won(RULES.cap)}</small></p>`:''}<div class="btns"><button class="btn" data-home>다음 레슨 고르기</button><button class="btn ghost" data-go="${R.id}">한 번 더 하기</button></div></div>`;sfx(li1>li0||nb.length?'lvl':'win');buzz([40,60,40]);
+  ${aw.want?`<p class="money">${aw.give?`용돈 +${won(aw.give)}`:'이번 주 용돈을 다 모았어요!'} <small>이번 주 ${won(aw.week)} / ${won(RULES.cap)}</small></p>`:''}<div class="btns">${R.linkId?`<button class="btn" data-link>링크 책 목록</button><button class="btn ghost" data-ltest="${esc(R.linkId)}">한 번 더 하기</button>`:`<button class="btn" data-home>다음 레슨 고르기</button><button class="btn ghost" data-go="${R.id}">한 번 더 하기</button>`}</div></div>`;sfx(li1>li0||nb.length?'lvl':'win');buzz([40,60,40]);
 }
 function fail(){view='end';app.innerHTML=`<div class="end">${PANDA('m')}<h1>하트가 다 떨어졌어요</h1><p style="margin:0 0 24px;font-weight:700">괜찮아요! 틀린 단어는 오답 복습에 모아 뒀어요.</p><div class="btns"><button class="btn red" data-go="${R.id}">다시 도전</button><button class="btn ghost" data-home>홈으로</button></div></div>`;sfx('bad');push()}
 
@@ -927,10 +933,10 @@ function needPin(then){
 }
 function awardLesson(lessonId,lessonName,acc,xp,streakUp){
   const wk=weekKey();S.al=S.al||{};const a=S.al[wk]||{e:0,n:0};
-  let amt=lessonId==='review'?0:(lessonId==='final'?RULES.final:RULES.lesson);if(streakUp&&S.streak>0&&S.streak%7===0)amt+=RULES.streak;
+  let amt=lessonId==='review'||lessonId==='linkread'?0:(lessonId==='final'||lessonId==='link'?RULES.final:RULES.lesson);if(streakUp&&S.streak>0&&S.streak%7===0)amt+=RULES.streak;
   const give=Math.max(0,Math.min(amt,RULES.cap-a.e));a.e+=give;a.n+=1;S.al[wk]=a;
   const keys=Object.keys(S.al);if(keys.length>10)keys.sort((x,y)=>new Date(...x.split('-').map((v,i)=>i===1?v-1:+v))-new Date(...y.split('-').map((v,i)=>i===1?v-1:+v))).slice(0,keys.length-10).forEach(k=>delete S.al[k]);
-  S.log=[{ts:Date.now(),t:lessonName,d:String(wkTitle()).slice(0,40),acc,xp,amt:give},...(S.log||[])].slice(0,30);
+  S.log=[{ts:Date.now(),t:lessonName,d:String((R&&R.linkTitle)||wkTitle()).slice(0,40),acc,xp,amt:give},...(S.log||[])].slice(0,30);
   return{give,want:amt,week:a.e};
 }
 function parent(){
@@ -953,6 +959,80 @@ function parent(){
   scrollTo(0,0);
   $('#rules').onclick=()=>needPin(()=>modal('용돈 규칙',Object.entries({lesson:'레슨 1개',final:'실전 모의고사',streak:'7일 연속 보너스',cap:'주간 최대',test:'시험 보너스'}).map(([k,n])=>`<label class="lab">${n}<input class="in" data-r="${k}" type="number" inputmode="numeric" min="0" step="10" value="${RULES[k]}"></label>`).join(''),m=>{const r={};m.querySelectorAll('[data-r]').forEach(i=>r[i.dataset.r]=i.value);Object.assign(RULES,cleanRules(r));metaSet('rules',{...RULES});parent();return true}));
 }
+
+/* ---------- 링크 책 (독해 시험 대비) ---------- */
+const sstr=(v,n)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
+function cleanLink(b){b=b&&typeof b==='object'?b:{};
+  const mcq=(Array.isArray(b.mcq)?b.mcq:[]).map(q=>{const o=(Array.isArray(q&&q.o)?q.o:[]).map(x=>sstr(x,150)).filter(Boolean).slice(0,5),a=Math.round(Number(q&&q.a));return{q:sstr(q&&q.q,300),o,a}}).filter(q=>q.q&&q.o.length>=2&&q.a>=0&&q.a<q.o.length).slice(0,10);
+  const tf=(Array.isArray(b.tf)?b.tf:[]).map(t=>({s:sstr(t&&t.s,300),a:!!(t&&(t.a===true||t.a==='true'||t.a==='True'))})).filter(t=>t.s).slice(0,10);
+  const sm=b.summary&&typeof b.summary==='object'?b.summary:{},answers=(Array.isArray(sm.answers)?sm.answers:[]).map(x=>sstr(x,40)).filter(Boolean).slice(0,8);
+  let text=String(sm.text??'').replace(/[ \t]+/g,' ').trim().slice(0,1500);const n=(text.match(/\[\d+\]/g)||[]).length;
+  return{passage:String(b.passage??'').replace(/[ \t]+/g,' ').trim().slice(0,6000),mcq,tf,summary:n&&answers.length>=n?{text,answers:answers.slice(0,n),box:(Array.isArray(sm.box)?sm.box:[]).map(x=>sstr(x,40)).filter(Boolean).slice(0,12)}:null}}
+const isLink=w=>w&&w.kind==='link';
+const linkSets=()=>weeks.filter(w=>isLink(w)&&(w.lv||'red')===(S?S.level:'red')).sort((a,b)=>(b.created||0)-(a.created||0));
+const LINK_PROMPT=`These photos are pages from a Korean elementary student's English reading book (the "Link" series): a reading passage, and sometimes its comprehension questions and summary exercise.
+Make practice material for the academy's weekly test, which has: 5 multiple-choice questions, 5 True/False statements, and a summary paragraph with 5 blanks filled with key words.
+Reply with only JSON:
+{"title":"Link Lesson 1 - Twice as Good!","passage":"the reading passage text exactly as printed, paragraphs separated by \\n\\n","mcq":[{"q":"question","o":["option","option","option"],"a":0}],"tf":[{"s":"statement","a":true}],"summary":{"text":"Summary sentence with [1] blanks [2] numbered ...","answers":["word1","word2"],"box":["word1","word2","distractor"]}}
+Rules:
+- title: lesson number and title printed on the page.
+- passage: only the main reading text, no questions, no handwriting.
+- mcq: 6 questions about the passage's main idea and details, 3 options each, a = index of the correct option. Use the book's own questions if shown, reworded a little, plus new ones.
+- tf: 6 statements, about half true and half false, each checkable from the passage.
+- summary: a short summary of the passage in simple English with exactly 5 blanks [1]..[5]; answers are the key vocabulary words from the passage (in the form that fits the sentence); box = the 5 answers plus 2 distractor words, mixed order.
+- Simple English a 9-year-old can read. Ignore handwriting and crossed-out text.`;
+let LD=null;
+function linkHome(){
+  view='link';const ls=linkSets();
+  app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-home aria-label="닫기">✕</button><h1>링크 책 시험 대비</h1></div>
+  <p class="note" style="margin:-8px 0 14px">${LVN[S.level]} 단계 · 매주 시험 범위 사진을 올리면 실제 시험처럼 객관식·True/False·빈칸 문제가 만들어져요</p>
+  ${ls.length?ls.map(w=>{const b=(S.lk||{})[w.id],L=w.link,tot=L.mcq.length+L.tf.length+(L.summary?L.summary.answers.length:0);return `<div class="pcard"><b class="jua" style="font-size:20px">${esc(w.title)}</b><small class="note">객관식 ${L.mcq.length} · True/False ${L.tf.length} · 빈칸 ${L.summary?L.summary.answers.length:0}${b!=null?` · 최고 점수 ${b}/${tot}`:''}</small>
+    <div class="row2">${L.passage?`<button class="btn ghost" data-lread="${esc(w.id)}">본문 읽기</button>`:''}<button class="btn" data-ltest="${esc(w.id)}" ${L.passage?'':'style="grid-column:1/-1"'}>실전 테스트</button></div></div>`}).join(''):'<div class="empty">'+PANDA()+'<h2>아직 링크 책이 없어요</h2><p>이번 주 시험 범위 페이지(본문, 문제 페이지)를 찍어 올려 주세요.</p></div>'}
+  <button class="btn red" id="ladd">+ 링크 책 추가 (사진)</button></div>`;
+  scrollTo(0,0);$('#ladd').onclick=linkEditor;
+}
+function linkEditor(){
+  view='ledit';LD={files:[],data:null,lv:S.level};
+  app.innerHTML=`<div class="wrap ed"><div class="top"><button class="x" data-link aria-label="뒤로">✕</button><h1>링크 책 추가</h1></div>
+  <div class="drop">${CAM}<b>시험 범위 사진 올리기</b><small>본문 페이지 + 문제 페이지를 한 번에 (최대 5장)</small><input type="file" id="lfi" accept="image/*" multiple aria-label="링크 책 사진 선택"></div><div class="thumbs" id="lth"></div>
+  <button class="btn red" id="lread" disabled>사진으로 문제 만들기</button><div class="st2" id="st"></div><div id="lprev"></div></div>`;
+  scrollTo(0,0);
+  $('#lfi').onchange=()=>{LD.files=[...$('#lfi').files].slice(0,5);$('#lth').innerHTML='';LD.files.forEach(f=>{const i=document.createElement('img');i.alt='링크 책 사진';i.src=URL.createObjectURL(f);$('#lth').append(i)});$('#lread').disabled=!LD.files.length};
+  $('#lread').onclick=async()=>{const btn=$('#lread');
+    if(!samp){stat('badm','이 화면에서는 사진 읽기를 쓸 수 없어요.');return}
+    btn.disabled=true;ctl=new AbortController();stat('think',`${PANDA()}<span>판다가 링크 책을 읽고 문제를 만들고 있어요…<br><small>1~2분쯤 걸려요</small></span><button class="stop" id="stop">그만</button>`);$('#stop').onclick=()=>ctl&&ctl.abort();
+    try{const blobs=await Promise.all(LD.files.map(shrink));const r=await samp.json(LINK_PROMPT,{images:blobs,modelTier:'default',signal:ctl.signal});const L=cleanLink(r);
+      if(!L.mcq.length&&!L.tf.length)throw{code:'nothing'};LD.data=L;LD.title=sstr(r&&r.title,60)||'링크 책';stat('good','문제를 만들었어요! 아래에서 확인하고, 이상한 문제는 지운 뒤 저장해 주세요.');linkPreview()}
+    catch(e){stat(e&&e.code==='cancelled'?'':'badm',{not_granted:'Claude 사용을 허락해야 사진을 읽을 수 있어요.',rate_limited:'요청이 많아요. 잠시 후 다시 눌러 주세요.',ai_off:'Firebase에서 AI Logic(Gemini)이 아직 켜지지 않았어요.',appcheck:'Firebase AI Logic의 App Check 적용을 꺼야 해요.',network:'인터넷 연결을 확인해 주세요.',nothing:'문제를 만들지 못했어요. 글자가 잘 보이게 다시 찍어 주세요.',invalid_json:'문제를 만들지 못했어요. 다시 눌러 주세요.'}[e&&e.code]||'문제가 생겼어요. 다시 눌러 주세요.')}
+    finally{btn.disabled=!LD.files.length;ctl=null}};
+}
+function linkPreview(){const L=LD.data,el=$('#lprev');
+  el.innerHTML=`<label class="lab">제목<input class="in" id="ltt" maxlength="60" value="${esc(LD.title)}"></label>
+  <div class="lab">단계<div class="lv lvb" id="llv">${['red','blue'].map(l=>`<button data-l2="${l}" class="${LD.lv===l?'on':''}">${LVN[l]}</button>`).join('')}</div></div>
+  <div class="sec"><h2>객관식 ${L.mcq.length}</h2>${L.mcq.map((q,i)=>`<div class="lq"><b>${i+1}. ${esc(q.q)}</b><small>${q.o.map((o,j)=>`${j===q.a?'<u>':''}${'abcde'[j]}. ${esc(o)}${j===q.a?'</u>':''}`).join(' · ')}</small><button class="rm" data-ldel="mcq.${i}" aria-label="지우기">✕</button></div>`).join('')}</div>
+  <div class="sec"><h2>True / False ${L.tf.length}</h2>${L.tf.map((t,i)=>`<div class="lq"><b>${esc(t.s)}</b><small>정답: ${t.a?'True':'False'}</small><button class="rm" data-ldel="tf.${i}" aria-label="지우기">✕</button></div>`).join('')}</div>
+  ${L.summary?`<div class="sec"><h2>빈칸 채우기</h2><p class="pl">${esc(L.summary.text)}</p><small class="note">정답: ${L.summary.answers.map((a,i)=>`[${i+1}] ${esc(a)}`).join(' · ')}</small></div>`:''}
+  ${L.passage?`<details><summary class="note">읽어 온 본문 보기</summary><p class="pl" style="white-space:pre-wrap">${esc(L.passage)}</p></details>`:''}
+  <p class="err" id="lerr"></p><button class="btn" id="lsave">저장하고 공부 시작</button>`;
+  el.onclick=e=>{const d=e.target.closest('[data-ldel]');if(d){const[k,i]=d.dataset.ldel.split('.');L[k].splice(+i,1);LD.title=$('#ltt').value;linkPreview()}const l=e.target.closest('[data-l2]');if(l){LD.lv=l.dataset.l2;LD.title=$('#ltt').value;linkPreview()}};
+  $('#lsave').onclick=async()=>{const id='lk'+Date.now(),body={kind:'link',sub:'en',lv:LD.lv,title:sstr($('#ltt').value,60)||'링크 책',created:Date.now(),link:L};
+    try{if(db){await db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body)));dbWeeks=(dbWeeks||[]).filter(w=>w.id!==id).concat({id,...body})}else ST.local=ST.local.filter(w=>w.id!==id).concat({id,...body})}
+    catch(e){$('#lerr').textContent='저장하지 못했어요. 다시 눌러 주세요.';return}
+    S.level=LD.lv;push();rebuild();linkHome()};
+}
+function startLink(id,mode){
+  const w=weeks.find(x=>x.id===id);if(!w)return;const L=w.link;let qs;
+  if(mode==='read')qs=[{t:'read',x:null,text:L.passage,title:w.title}];
+  else{qs=[...L.mcq.map(q=>({...mc(null,q.q,'',q.o[q.a],q.o),lnk:1})),...L.tf.map(t=>({...mc(null,'True or False?',t.s,t.a?'True':'False',['True','False'],{keep:1,small:1}),lnk:1})),...(L.summary?L.summary.answers.map((a,i)=>({t:'blank',x:null,i,sm:L.summary})):[])]}
+  R={id:mode==='read'?'linkread':'link',linkId:id,linkTitle:w.title,qs,i:0,hearts:99,ok:0,n:0,wrong:new Set(),state:'ask',combo:0,test:mode!=='read',total:qs.length};draw();
+}
+Object.assign(B,{
+  read(q,el){el.innerHTML=`<p class="prompt">${esc(q.title)}</p><p class="note">문장을 누르면 읽어 줘요</p><div class="psg">${q.text.split(/\n\s*\n/).map(p=>`<p>${(p.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g)||[p]).map(t=>`<button class="sen" data-say="${esc(t.trim())}">${esc(t.trim())}</button>`).join(' ')}</p>`).join('')}</div>`},
+  blank(q,el){const sm=q.sm;let k=0;const html=esc(sm.text).replace(/\[(\d+)\]/g,(m,n)=>{const i=+n-1;return i===q.i?'<span class="bnow">( ? )</span>':`<span class="bdone">${i<q.i?esc(sm.answers[i]):'_____'}</span>`});
+    el.innerHTML=`<p class="prompt">빈칸 ${q.i+1}에 들어갈 단어를 써요</p><p class="psg2">${html}</p><input class="ty" id="ty" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="영어로 쓰기" aria-label="빈칸 단어">${sm.box.length?`<button class="hbtn" id="hb">단어 상자 보기</button>`:''}`;
+    const inp=$('#ty');inp.oninput=upd;inp.onkeydown=e=>{if(e.key==='Enter'){R.state==='fb'?next():check()}};const hb=$('#hb');if(hb)hb.onclick=()=>{hb.textContent=sm.box.join(' · ')};setTimeout(()=>inp.focus(),50);
+    const norm=s=>s.toLowerCase().replace(/[^a-z]/g,'');R.ready=()=>inp.value.trim().length>0;R.judge=()=>({ok:norm(inp.value)===norm(sm.answers[q.i]),ans:sm.answers[q.i]})}
+});
 
 function friends(){
   view='friends';const k=weekKey();
@@ -1025,7 +1105,7 @@ function settings(){
 }
 async function importData(o){
   if(!o||o.app!=='hokai')throw 0;let w=0,p=0;
-  for(const x of Array.isArray(o.weeks)?o.weeks:[]){const words=clean(x.words);if(words.length<4)continue;const id=String(x.id||'wk'+Date.now()).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||'wk'+Date.now();
+  for(const x of Array.isArray(o.weeks)?o.weeks:[]){if(x&&x.kind==='link'){const id=String(x.id||'lk'+Date.now()).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40),body={kind:'link',sub:'en',lv:x.lv==='blue'?'blue':'red',title:String(x.title||'링크 책').slice(0,60),created:Number(x.created)||Date.now(),link:cleanLink(x.link)};if(!body.link.mcq.length&&!body.link.tf.length)continue;if(db){await db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body)));dbWeeks=(dbWeeks||[]).filter(v=>v.id!==id).concat({id,...body})}else ST.local=ST.local.filter(v=>v.id!==id).concat({id,...body});w++;continue}const words=clean(x.words);if(words.length<4)continue;const id=String(x.id||'wk'+Date.now()).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||'wk'+Date.now();
     const body={lv:x.lv==='blue'?'blue':'red',title:String(x.title||'단어장').slice(0,40),created:Number(x.created)||Date.now(),words};
     if(db){await db.collection('weeks').doc(id).set(body);dbWeeks=(dbWeeks||[]).filter(v=>v.id!==id).concat({id,...body})}else ST.local=ST.local.filter(v=>v.id!==id).concat({id,...body});w++}
   for(const x of Array.isArray(o.profiles)?o.profiles:[]){if(!x||!x.id)continue;const r=normP(String(x.id).slice(0,40),x),i=ST.profiles.findIndex(q=>q.id===r.id);if(i<0)ST.profiles.push(r);else if(r.upd>=(ST.profiles[i].upd||0))ST.profiles[i]=r;p++}
@@ -1042,6 +1122,9 @@ app.addEventListener('click',e=>{
   if(e.target.closest('[data-prof]'))profiles();
   const sb=e.target.closest('[data-sub]');if(sb&&S){S.sub=sb.dataset.sub;setWeek((S.curs||{})[S.sub]);save();home();return}
   if(e.target.closest('[data-parent]'))parent();
+  if(e.target.closest('[data-link]')&&S){linkHome();return}
+  const lr=e.target.closest('[data-lread]');if(lr){startLink(lr.dataset.lread,'read');return}
+  const lt=e.target.closest('[data-ltest]');if(lt){startLink(lt.dataset.ltest,'test');return}
   const py=e.target.closest('[data-pay]');if(py&&!py.disabled){const id=py.dataset.pay,wk=py.dataset.wk;needPin(()=>{const q=ST.profiles.find(x=>x.id===id);if(!q)return;const m=money(q,wk);if(m.due>0){ledAdd({pid:id,week:wk,type:'paid',amt:m.due});sfx('ok',0)}parent()})}
   const bo=e.target.closest('[data-bonus]');if(bo){const id=bo.dataset.bonus;needPin(()=>modal('보너스 주기',`<label class="lab">금액<input class="in" id="bamt" type="number" inputmode="numeric" min="10" step="10" value="${RULES.test}"></label><label class="lab">이유<input class="in" id="bwhy" maxlength="30" value="단어시험 목표 달성"></label>`,m=>{const a=Math.round(Number(m.querySelector('#bamt').value));if(!(a>0&&a<=100000))return '금액을 확인해 주세요.';ledAdd({pid:id,week:weekKey(),type:'bonus',amt:a,note:m.querySelector('#bwhy').value.slice(0,30)});sfx('lvl');parent();return true}))}
   const ud=e.target.closest('[data-undo]');if(ud){const id=ud.dataset.undo;needPin(()=>{ledDel(id);parent()})}
@@ -1102,7 +1185,7 @@ use('db').then(async d=>{
   if(!db){dbState='off';if(view==='home')home();return}
   const t=setTimeout(()=>{if(dbState==='load'){dbState='slow';if(view==='home')home()}},10000);
   db.collection('weeks').onSnapshot(snap=>{
-    dbWeeks=snap.docs.filter(d=>d.exists).map(d=>{const b=d.data()||{};return{id:d.id,sub:typeof b.sub==='string'?b.sub:'en',lv:b.lv==='blue'?'blue':'red',title:String(b.title||'단어장').slice(0,40),created:Number(b.created)||0,words:clean(b.words)}}).filter(w=>w.words.length>=4);
+    dbWeeks=snap.docs.filter(d=>d.exists).map(d=>{const b=d.data()||{};if(b.kind==='link')return{id:d.id,kind:'link',sub:'en',lv:b.lv==='blue'?'blue':'red',title:String(b.title||'링크 책').slice(0,60),created:Number(b.created)||0,link:cleanLink(b.link)};return{id:d.id,sub:typeof b.sub==='string'?b.sub:'en',lv:b.lv==='blue'?'blue':'red',title:String(b.title||'단어장').slice(0,40),created:Number(b.created)||0,words:clean(b.words)}}).filter(w=>isLink(w)?(w.link.mcq.length+w.link.tf.length>0):w.words.length>=4);
     if(!snap.metadata.fromCache){clearTimeout(t);dbState='ok';ST.local.filter(w=>!snap.docs.some(d=>d.id===w.id)).forEach(w=>{const{id,...body}=w;db.collection('weeks').doc(id).set(JSON.parse(JSON.stringify(body))).then(()=>{ST.local=ST.local.filter(x=>x.id!==id);save()}).catch(()=>{})})}
     rebuild();if(view==='home')home();
   },e=>{clearTimeout(t);dbState='off';if(fbStatus==='on')fbStatus=(e&&String(e.code||'').includes('permission'))?'denied':'fail';rebuild();if(view==='home')home();if(view==='set')settings()});
