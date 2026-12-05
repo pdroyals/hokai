@@ -287,6 +287,17 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const chunk=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n));return r};
+const BUILTIN2={id:'r4w2',lv:'red',title:'Red 4 · Week 2 (L2 P1)',created:1796428800000,words:[
+{w:'Degree',p:'n',ko:'(온도·각도의) 도',syn:'-',def:'A way to measure how much of an angle something is; temperature',ex:'It is 30 ___s outside today.'},
+{w:'Predator',p:'n',ko:'포식자',syn:'Hunter',def:'An animal that hunts and eats other animals',ex:'A lion is an amazing ___.'},
+{w:'Run away',p:'v',ko:'도망치다',syn:'Flee',def:'To move quickly to get away from something',ex:'The rabbit tried to ___ from the fox.'},
+{w:'Sense',p:'v',ko:'감지하다, 느끼다',syn:'Notice',def:'To notice something using your senses, like seeing, hearing, or smelling',ex:'Dogs can ___ danger before people do.'},
+{w:'Motion',p:'n',ko:'움직임, 운동',syn:'Movement',def:'The act of moving or changing position',ex:'The ocean is always in ___.'},
+{w:'Prey',p:'n',ko:'먹잇감, 사냥감',syn:'Quarry',def:'An animal that is hunted and eaten by another animal',ex:'Rabbits are ___ for many animals.'},
+{w:'Masthead',p:'n',ko:'(신문의) 제호',syn:'Header',def:'The name of the newspaper',ex:'The ___ at the top of the page says "The Daily News."'},
+{w:'Byline',p:'n',ko:'(기사의) 기자 이름 줄',syn:'Credit',def:'The person who wrote the article',ex:'The ___ shows who wrote the story.'},
+{w:'Caption',p:'n',ko:'(사진) 설명',syn:'Label',def:'Information about a picture',ex:'Read the ___ under the photo.'},
+{w:'Lead',p:'n',ko:'(기사의) 첫 문단, 리드',syn:'Opening',def:'Gives the most important information',ex:'The ___ tells us the most important news first.'}]};
 let W=BUILTIN.words,weeks=[BUILTIN],cur='w1',view='home',db=null,samp=null,dbWeeks=null,dbState='load';
 const others=(x,n=3)=>shuf(W.filter(y=>y!==x)).slice(0,n);
 const LVN={red:'Red',blue:'Blue'},COLORS=['#e5484d','#2d7be5','#2fa84f','#f5a524','#8a5cf6'];
@@ -368,7 +379,7 @@ const CHL=[
   {id:'rules',name:'규칙 퀴즈',desc:'체크·캐슬링·프로모션',icon:'?',make:()=>shuf(CH_RULES).map(chRule)},
   {id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>shuf([...shuf(CH_PIECES).slice(0,3).map(chName),...shuf(CH_PIECES).slice(0,3).map(chMove),...[0,1,2,3].map(()=>chBoard(CH_PIECES[1+(Math.random()*5|0)])),...shuf(CH_RULES).slice(0,5).map(chRule)])}];
 
-function rebuild(){const m=new Map([['w1',BUILTIN],...BUILTIN_SUBS.map(d=>[d.id,d])]);[...ST.local,...(dbWeeks||[])].forEach(w=>m.set(w.id,w));weeks=[...m.values()].sort((a,b)=>(a.created||0)-(b.created||0));setWeek(S?((S.curs||{})[subOf()]||S.cur):cur)}
+function rebuild(){const m=new Map([['w1',BUILTIN],['r4w2',BUILTIN2],...BUILTIN_SUBS.map(d=>[d.id,d])]);[...ST.local,...(dbWeeks||[])].forEach(w=>m.set(w.id,w));weeks=[...m.values()].sort((a,b)=>(a.created||0)-(b.created||0));setWeek(S?((S.curs||{})[subOf()]||S.cur):cur)}
 const lvWeeks=()=>{const sb=subOf();return weeks.filter(w=>!w.kind&&(w.sub||'en')===sb&&(sb!=='en'||(w.lv||'red')===(S?S.level:'red')))};
 function setWeek(id){
   if(U().chess){W=CH_PIECES;cur='chess';return}
@@ -857,7 +868,7 @@ async function delWeek(){
 /* ---------- 프로필 ---------- */
 function profiles(){
   view='prof';document.body.classList.remove('blue');
-  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 5일-긴단어 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
+  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 5일-레드W2 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
   scrollTo(0,0);
 }
 function profEdit(p,keep){
@@ -1188,12 +1199,12 @@ function settings(){
       say(`③ 앱 연결: 성공! 이 기기에서 프로필 ${ST.profiles.length}개를 올렸어요. 서버에는 지금 프로필 ${a.size}개, 직접 만든 단어장 ${b.size}개가 있어요.`)}
     catch(e){say('③ 앱 연결 실패: '+((e&&e.code)||'')+' '+((e&&e.message)||String(e)).slice(0,260));if(e&&e.code==='timeout')say('👉 서버에는 닿는데 실시간 통신이 막혀요. 앱을 완전히 껐다 켜서 다시 눌러 보고, 그래도 같으면 이 화면을 찍어 보내 주세요.')}finally{gt.disabled=false}};
   const gl=$('#gleave');if(gl)gl.onclick=()=>{if(!gl.dataset.sure){gl.dataset.sure=1;gl.textContent='정말 나갈까요? 한 번 더';return}setGroup('');location.reload()};
-  $('#ex1').onclick=async()=>{const ws=weeks.filter(w=>w!==BUILTIN).map(({id,lv,title,created,words})=>({id,lv,title,created,words}));const c=$('#code');
+  $('#ex1').onclick=async()=>{const ws=weeks.filter(w=>w!==BUILTIN&&w!==BUILTIN2).map(({id,lv,title,created,words})=>({id,lv,title,created,words}));const c=$('#code');
     if(!ws.length){$('#exmsg').textContent='아직 직접 만든 단어장이 없어요.';return}
     c.value=enc({app:'hokai',weeks:ws});c.hidden=false;c.select();
     try{await navigator.clipboard.writeText(c.value);$('#exmsg').textContent=`단어장 ${ws.length}개 코드를 복사했어요. 카톡에 붙여 넣어 보내세요.`}catch(e){$('#exmsg').textContent='위 코드를 길게 눌러 복사해 주세요.'}};
   $('#im1').onclick=async()=>{try{const n=await importData(await decZ($('#imp').value));$('#immsg').textContent=`단어장 ${n.w}개를 가져왔어요!`;$('#imp').value=''}catch(e){$('#immsg').textContent='코드를 읽지 못했어요. 전체를 빠짐없이 붙여 넣었는지 확인해 주세요.'}};
-  const e2=$('#ex2');if(e2)e2.onclick=()=>{const blob=new Blob([JSON.stringify({app:'hokai',weeks:weeks.filter(w=>w!==BUILTIN),profiles:ST.profiles})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hokai-backup.json';document.body.append(a);a.click();a.remove();$('#bkmsg').textContent='백업 파일을 저장했어요.'};
+  const e2=$('#ex2');if(e2)e2.onclick=()=>{const blob=new Blob([JSON.stringify({app:'hokai',weeks:weeks.filter(w=>w!==BUILTIN&&w!==BUILTIN2),profiles:ST.profiles})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hokai-backup.json';document.body.append(a);a.click();a.remove();$('#bkmsg').textContent='백업 파일을 저장했어요.'};
   const f=$('#imf');if(f)f.onchange=async()=>{try{const n=await importData(dec(await f.files[0].text()));$('#bkmsg').textContent=`단어장 ${n.w}개, 프로필 ${n.p}개를 가져왔어요.`}catch(e){$('#bkmsg').textContent='백업 파일을 읽지 못했어요.'}};
 }
 async function importData(o){
