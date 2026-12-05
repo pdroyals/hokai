@@ -86,7 +86,7 @@ input.ty{width:100%;font:900 26px Nunito;padding:14px 16px;border:2px solid var(
 .hbtn{margin-top:12px;color:var(--blue);font-weight:900;font-size:15px;min-height:44px}
 .card{border:2px solid var(--line);border-bottom-width:6px;border-radius:22px;padding:22px;background:var(--card)}
 .card .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.card .w{font-size:40px;font-weight:900;line-height:1.1}
+.card .w{font-size:40px;font-weight:900;line-height:1.1;flex:1;min-width:0;overflow-wrap:anywhere}.card .row .spk{flex-shrink:0}
 .card .ko{font-family:Jua;font-size:26px;color:var(--red);margin:12px 0 4px}
 .card dl{margin:16px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;font-size:16px}
 .card dt{color:var(--mute);font-weight:800;font-size:14px;padding-top:2px}.card dd{margin:0;font-weight:700}
@@ -641,7 +641,7 @@ function home(top){
   ${dbState==='load'?'<p class="note">저장된 단어장을 불러오는 중…</p>':dbState==='slow'?'<p class="note">저장된 단어장을 아직 불러오지 못했어요. 잠시 후 다시 보여요.</p>':dbState==='off'?(inClaude?'<p class="note">이 화면에서는 단어장이 이 기기에만 저장돼요.</p>':''):''}
   ${empty?`<div class="empty">${PANDA()}<h2>${subOf()==='en'?LVN[S.level]+' 단계':U().n} 단어장이 아직 없어요</h2><p>${subOf()==='en'?'학원 단어장 사진을 찍어 올리면 판다가 단어를 읽어서 게임을 만들어 줘요.':'단어를 직접 넣어서 단어장을 만들 수 있어요.'}</p><button class="btn red" data-add>${subOf()==='en'?'사진으로 첫 단어장 만들기':'첫 단어장 만들기'}</button></div>`:`<div class="path">${Lx().map((l,i)=>`<div class="node ${pr.done[l.id]?'done':''} ${i===next?'next':''}" style="transform:translateX(${off[i]}px)"><button class="dot" data-go="${l.id}" aria-label="${l.name} 시작">${l.icon}</button><b>${l.name}</b><span>${l.desc}</span></div>`).join('')}</div>
   <button class="review" data-go="review" ${wk.length?'':'disabled'}><span>오답 복습</span><small>${wk.length?`틀린 단어 ${wk.length}개 다시 연습`:'아직 틀린 단어가 없어요'}</small></button>
-  <div class="sec"><h2>${U().chess?'체스 말':cur==='all'?'전체 단어':subOf()==='en'?'이번 주 단어장':'단어장'}</h2><div class="wl">${W.map(x=>`<div class="wi"><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button><div><div class="w">${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)} ${U().lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}</div><div class="k">${esc(x.ko)}${U().synL&&x.syn&&x.syn!=='-'?` · ${U().synL} <b>${esc(x.syn)}</b>`:''}</div></div></div>`).join('')}</div>
+  <div class="sec"><h2>${U().chess?'체스 말':cur==='all'?'전체 단어':subOf()==='en'?'이번 주 단어장':'단어장'}</h2><div class="wl">${W.map(x=>`<div class="wi"><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button><div><div class="w"${x.w.length>15?' style="font-size:26px"':x.w.length>11?' style="font-size:32px"':''}>${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)} ${U().lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}</div><div class="k">${esc(x.ko)}${U().synL&&x.syn&&x.syn!=='-'?` · ${U().synL} <b>${esc(x.syn)}</b>`:''}</div></div></div>`).join('')}</div>
   ${cur!=='all'&&!U().chess?'<div class="edl"><button class="lnk" data-edit>단어 고치기</button></div>':''}</div>`}</div>`;
   if(top)scrollTo(0,0);
 }
@@ -857,7 +857,7 @@ async function delWeek(){
 /* ---------- 프로필 ---------- */
 function profiles(){
   view='prof';document.body.classList.remove('blue');
-  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 5일-연동 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
+  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 5일-긴단어 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
   scrollTo(0,0);
 }
 function profEdit(p,keep){
