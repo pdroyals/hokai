@@ -857,7 +857,7 @@ async function delWeek(){
 /* ---------- 프로필 ---------- */
 function profiles(){
   view='prof';document.body.classList.remove('blue');
-  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 5일-그래머 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
+  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 5일-연동 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
   scrollTo(0,0);
 }
 function profEdit(p,keep){
@@ -1147,7 +1147,7 @@ function settings(){
   <select class="in" id="vsel" aria-label="영어 목소리">${enVoices().sort((x,y)=>vScore(y)-vScore(x)).map(v=>`<option value="${esc(v.name)}" ${VOICE&&VOICE.name===v.name?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')||'<option value="">영어 목소리가 없어요</option>'}</select>
   <button class="btn ghost" id="vtest">들어보기: Hello! Let's study English.</button></div>
   ${inClaude?'':(()=>{const g=getGroup(),link=g?'https://pdroyals.github.io/hokai/#g='+g:'';return `<div class="sec"><h2>가족 그룹 (실시간 연동)</h2>
-    ${g?`<p class="pl">${fbStatus==='on'?'<span class="chip okc">연결됨</span>':fbStatus==='denied'?'<span class="chip">저장 권한 없음 · Firestore 규칙을 확인해 주세요</span>':fbStatus==='fail'?`<span class="chip">연결 안 됨</span> <button class="lnk" onclick="location.reload()">다시 연결</button>`:'<span class="chip">연결 중…</span>'} 이 그룹에 들어온 기기끼리 프로필·진도·단어장이 실시간으로 같아져요.</p>
+    ${g?`<p class="pl">${fbStatus==='on'?'<span class="chip okc">연결됨</span>':fbStatus==='denied'?'<span class="chip">저장 권한 없음 · Firestore 규칙을 확인해 주세요</span>':fbStatus==='fail'?`<span class="chip">연결 안 됨</span> <button class="lnk" onclick="location.reload()">다시 연결</button>`:'<span class="chip">연결 중…</span>'} 이 그룹에 들어온 기기끼리 프로필·진도·단어장이 같아져요 (15초 안에 반영).</p>
       <p class="pl">다른 기기에서 아래 링크를 열거나, 그 기기의 이곳에 그룹 코드를 넣으면 같은 그룹이 돼요.</p>
       <textarea class="in" id="glink" readonly>${link}</textarea><div class="row2"><button class="btn ghost" id="gcopy">링크 복사</button><button class="btn ghost" id="gleave">그룹 나가기</button></div>
       <p class="note">그룹 코드: <b>${g}</b> · 가족에게만 알려 주세요</p>
@@ -1266,11 +1266,38 @@ function fsAdapter(fs,f,g){return{collection:name=>({
   onSnapshot:(next,err)=>fs.onSnapshot(fs.collection(f,'groups',g,name),s=>next({docs:s.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()})),metadata:{fromCache:s.metadata.fromCache}}),err)})}}
 const FBV='https://www.gstatic.com/firebasejs/12.5.0/';let fbAppP=null;
 const fbApp=()=>fbAppP||(fbAppP=import(FBV+'firebase-app.js').then(a=>a.initializeApp(FBCONF)));
+// REST 방식: 키즈폰처럼 실시간 통신이 막힌 곳에서도 동작 (15초마다 바뀐 것만 확인)
+const FSB=`https://firestore.googleapis.com/v1/projects/${FBCONF.projectId}/databases/(default)/documents`;
+const toV=v=>v===null||v===undefined?{nullValue:null}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?(Number.isSafeInteger(v)?{integerValue:String(v)}:{doubleValue:v}):typeof v==='string'?{stringValue:v}:Array.isArray(v)?{arrayValue:{values:v.map(toV)}}:{mapValue:{fields:toF(v)}};
+const toF=o=>{const f={};for(const k in o)if(o[k]!==undefined&&k!=='_t')f[k]=toV(o[k]);return f};
+const fromV=v=>'stringValue'in v?v.stringValue:'integerValue'in v?Number(v.integerValue):'doubleValue'in v?v.doubleValue:'booleanValue'in v?v.booleanValue:'nullValue'in v?null:'timestampValue'in v?Date.parse(v.timestampValue):'arrayValue'in v?(v.arrayValue.values||[]).map(fromV):'mapValue'in v?fromF(v.mapValue.fields):null;
+const fromF=f=>{const o={};for(const k in f||{})if(k!=='_t')o[k]=fromV(f[k]);return o};
+function restAdapter(g){
+  const K='key='+FBCONF.apiKey,root=`${FSB}/groups/${encodeURIComponent(g)}`,full=n=>`projects/${FBCONF.projectId}/databases/(default)/documents/groups/${g}/${n}`;
+  const req=async(url,opt)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),20000);try{const r=await fetch(url,{...opt,signal:c.signal,cache:'no-store',headers:{'Content-Type':'application/json'}});const j=await r.json().catch(()=>({}));if(!r.ok){const e=j.error||{};throw{code:r.status===403?'permission-denied':(e.status||String(r.status)),message:e.message||('HTTP '+r.status)}}return j}catch(e){if(c.signal.aborted)throw{code:'timeout',message:'서버가 20초 동안 답하지 않아요'};throw e}finally{clearTimeout(tm)}};
+  const list=async n=>{let out=[],tok='';do{const j=await req(`${root}/${n}?pageSize=300&${K}${tok?'&pageToken='+encodeURIComponent(tok):''}`);out=out.concat(j.documents||[]);tok=j.nextPageToken||''}while(tok);return out};
+  const since=(n,t)=>req(`${root}:runQuery?${K}`,{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:n}],where:{fieldFilter:{field:{fieldPath:'_t'},op:'GREATER_THAN',value:{timestampValue:new Date(t).toISOString()}}}}})}).then(a=>(a||[]).filter(x=>x.document).map(x=>x.document));
+  const subs={};let loop=0;
+  const idOf=d=>decodeURIComponent(d.name.split('/').pop());
+  const emit=n=>{const S=subs[n];const docs=[...S.map.entries()].map(([id,f])=>({id,exists:true,data:()=>fromF(f)}));S.fns.forEach(x=>{try{x.next({docs,metadata:{fromCache:false}})}catch(e){}})};
+  const tOf=d=>d.fields&&d.fields._t&&d.fields._t.timestampValue?Date.parse(d.fields._t.timestampValue):0;
+  const poll=async(n,force)=>{const S=subs[n];if(!S||S.busy)return;S.busy=1;try{
+      if(force||!S.loaded||Date.now()-S.fullAt>300000){const docs=await list(n);S.map=new Map(docs.map(d=>[idOf(d),d.fields||{}]));S.last=Math.max(S.last||0,...docs.map(tOf));S.fullAt=Date.now();S.loaded=1;emit(n)}
+      else{const docs=await since(n,(S.last||0)-3000);let ch=0;docs.forEach(d=>{const id=idOf(d),t=tOf(d);S.last=Math.max(S.last,t);const old=S.map.get(id);if(!old||JSON.stringify(old)!==JSON.stringify(d.fields)){S.map.set(id,d.fields||{});ch=1}});if(ch)emit(n)}
+      S.errs=0}catch(e){S.errs=(S.errs||0)+1;if(!S.loaded&&S.errs===2)S.fns.forEach(x=>x.err&&x.err(e))}finally{S.busy=0}};
+  const tick=()=>{if(document.visibilityState!=='hidden')Object.keys(subs).forEach(n=>poll(n))};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tick()});
+  return{rest:true,collection:n=>({
+    get:()=>list(n).then(d=>({size:d.length})),
+    doc:id=>({
+      set:async data=>{const nm=`${full(n)}/${id}`;await req(`${FSB}:commit?${K}`,{method:'POST',body:JSON.stringify({writes:[{update:{name:nm,fields:toF(data)},updateTransforms:[{fieldPath:'_t',setToServerValue:'REQUEST_TIME'}]}]})});const S=subs[n];if(S&&S.loaded){S.map.set(id,toF(data));emit(n)}},
+      delete:async()=>{await req(`${FSB}:commit?${K}`,{method:'POST',body:JSON.stringify({writes:[{delete:`${full(n)}/${id}`}]})});const S=subs[n];if(S&&S.map.delete(id))emit(n)}}),
+    onSnapshot:(next,err)=>{const S=subs[n]||(subs[n]={fns:[],map:new Map(),last:0});S.fns.push({next,err});if(S.loaded)emit(n);else poll(n,true);if(!loop)loop=setInterval(tick,15000);return()=>{S.fns=S.fns.filter(x=>x.next!==next)}}})};
+}
 async function connectFirebase(){
-  const g=getGroup();if(!g||inClaude)return null;fbStatus='connecting';
-  const job=(async()=>{fbStep='프로그램 받기 (www.gstatic.com)';const[app,au,fs]=await Promise.all([fbApp(),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
-    fbStep='로그인 (identitytoolkit / securetoken.googleapis.com)';try{await Promise.race([au.signInAnonymously(au.getAuth(app)),new Promise((_,j)=>setTimeout(()=>j(0),7000))])}catch(e){fbErr='로그인 건너뜀'}fbStep='데이터베이스 (firestore.googleapis.com)';let f;try{f=fs.initializeFirestore(app,{experimentalForceLongPolling:true})}catch(e){f=fs.getFirestore(app)}return fsAdapter(fs,f,g)})();
-  try{const r=await Promise.race([job,new Promise((_,j)=>setTimeout(()=>j({message:'15초 동안 응답 없음'}),15000))]);fbStatus='on';return r}catch(e){fbStatus='fail';fbErr=String((e&&(e.code||e.message))||e).slice(0,120);return null}
+  const g=getGroup();if(!g||inClaude)return null;fbStatus='connecting';fbStep='데이터베이스 (firestore.googleapis.com)';
+  const a=restAdapter(g);
+  try{await a.collection('meta').get();fbStatus='on';return a}catch(e){fbStatus=e&&e.code==='permission-denied'?'denied':'fail';fbErr=String((e&&(e.code+' '+(e.message||'')))||e).slice(0,160);return null}
 }
 const use=n=>inClaude?window.claude.use(n).catch(()=>null):Promise.resolve(null);
 use('sample').then(s=>{samp=s||apiSample()||fbSample()});
