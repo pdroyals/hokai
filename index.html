@@ -234,7 +234,7 @@ button.rk{width:100%;text-align:left;font:inherit;color:inherit}
 .sen.ex{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 10px;width:100%;font-size:16px;font-weight:700}.mini-spk{width:18px;height:18px;fill:var(--blue);flex:none}
 .ty2{font:700 18px Nunito;min-height:96px}
 .weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 2px;scrollbar-width:none}
-.wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
+.newb{background:var(--red);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;margin-right:2px;vertical-align:2px}.wk{flex:none;padding:8px 16px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:15px;min-height:44px;white-space:nowrap}
 .wk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .wk.add{border-color:var(--red);color:var(--red);border-style:dashed}
 .note{font-size:13px;color:var(--mute);font-weight:800;margin:6px 0 0}
@@ -326,7 +326,7 @@ const BUILTIN4={id:'b4w3',lv:'blue',title:'Blue 4 · Week 3 (U8 / P1)',created:1
 {w:'Conservation',p:'n',ko:'(자연·자원) 보호, 보존',syn:'Protection',def:'The protection of nature, animals, or resources',ex:'Water ___ helps save our planet.'},
 {w:'Congestion',p:'n',ko:'(교통) 혼잡',syn:'Crowding',def:'Overcrowding or too much traffic in one place',ex:'There is a lot of traffic ___ on Friday evenings.'}]};
 let W=BUILTIN.words,weeks=[BUILTIN],cur='w1',view='home',db=null,samp=null,dbWeeks=null,dbState='load';
-const others=(x,n=3)=>shuf(W.filter(y=>y!==x)).slice(0,n);
+const others=(x,n=3)=>shuf(W.filter(y=>y!==x)).slice(0,n);const synOK=x=>!!(x&&x.syn&&!/^[\s\-–—]*$/.test(x.syn));
 const LVN={red:'Red',blue:'Blue'},COLORS=['#e5484d','#2d7be5','#2fa84f','#f5a524','#8a5cf6'];
 let ST={profiles:[],pid:null,local:[]};
 try{Object.assign(ST,JSON.parse(localStorage.getItem('vocabgame2')||'{}'))}catch(e){}
@@ -412,6 +412,7 @@ const lvWeeks=()=>{const sb=subOf();return weeks.filter(w=>!w.kind&&(w.sub||'en'
 function setWeek(id){
   if(U().chess){W=CH_PIECES;cur='chess';return}
   const lw=lvWeeks();
+  if(lw.length&&S&&subOf()==='en'){const nw=lw.reduce((a,b)=>(b.created||0)>(a.created||0)?b:a),k='hokai_seen_'+S.id+'_'+(S.level||'red');try{if(localStorage.getItem(k)!==nw.id){localStorage.setItem(k,nw.id);if(localStorage.getItem(k)===nw.id)id=nw.id}}catch(e){}}
   if(id==='all'&&lw.length>1){const seen=new Set();W=lw.flatMap(w=>w.words).filter(x=>{const k=x.w.toLowerCase();return !seen.has(k)&&seen.add(k)})}
   else{const w=lw.find(w=>w.id===id)||(subOf()==='en'?lw[lw.length-1]:lw[0]);if(!w){cur=null;W=[];return}id=w.id;W=w.words}
   cur=id;if(S){S.cur=id;S.curs={...(S.curs||{}),[subOf()]:id}}
@@ -627,7 +628,7 @@ const G={
 ko:x=>mc(x,U().koQ,x.w,x.ko,others(x).map(y=>y.ko),{speak:sayOf(x)}),
 en:x=>mc(x,U().enQ,x.ko,x.w,others(x).map(y=>y.w),{sayOpts:U().say==='w'}),
 pos:x=>mc(x,'이 단어의 품사는?',x.w,POS[x.p],Object.values(POS),{keep:1,speak:sayOf(x),hint:'명사: 사람·장소·동물·사물 · 동사: 동작, 명사가 하는 일 · 형용사: 명사를 꾸밈 · 부사: 동사·형용사를 꾸밈'}),
-syn:x=>mc(x,U().synQ,x.w,x.syn,others(x).map(y=>y.syn),{speak:U().say==='syn'?'':sayOf(x),sayOpts:U().say==='syn'}),
+syn:x=>!synOK(x)?G.ko(x):mc(x,U().synQ,x.w,x.syn,shuf(W.filter(y=>y!==x&&synOK(y)&&y.syn.toLowerCase()!==x.syn.toLowerCase())).slice(0,3).map(y=>y.syn),{speak:U().say==='syn'?'':sayOf(x),sayOpts:U().say==='syn'}),
 def:x=>mc(x,'뜻풀이에 맞는 단어는?',x.def,x.w,others(x).map(y=>y.w),{small:1}),
 sen:x=>x.ex&&x.ex.includes('___')?mc(x,'빈칸에 들어갈 단어는?',x.ex,x.w.toLowerCase(),others(x).map(y=>y.w.toLowerCase()),{small:1}):G.def(x),
 tiles:x=>({t:'tiles',x}),type:x=>({t:'type',x}),card:x=>({t:'card',x})};
@@ -636,12 +637,12 @@ const BASE_L=[
 {id:'cards',name:'단어 카드',desc:'단어 먼저 익히기',icon:'Aa',make:()=>W.map(G.card)},
 {id:'mean',name:'뜻 고르기',desc:'영어 ↔ 한국어',icon:'가',make:()=>shuf(W).map(x=>Math.random()<.5?G.ko(x):G.en(x))},
 {id:'pos',name:'품사 맞히기',desc:'명사? 동사?',icon:'n.',make:()=>shuf(W).map(G.pos)},
-{id:'syn',name:'동의어 짝꿍',desc:'짝 맞추기 게임',icon:'=',make:()=>[...chunk(shuf(W),5).filter(c=>c.length>1).map(c=>match(c,'syn')),...shuf(W).slice(0,5).map(G.syn)]},
+{id:'syn',name:'동의어 짝꿍',desc:'짝 맞추기 게임',icon:'=',make:()=>[...chunk(shuf(W.filter(synOK)),5).filter(c=>c.length>1).map(c=>match(c,'syn')),...shuf(W.filter(synOK)).slice(0,5).map(G.syn)]},
 {id:'def',name:'뜻풀이·문장',desc:'정의 보고, 빈칸 채우기',icon:'?',make:()=>shuf(W).map(x=>Math.random()<.5?G.def(x):G.sen(x))},
 {id:'tiles',name:'스펠링 블록',desc:'알파벳 조각 맞추기',icon:'abc',make:()=>shuf(W).map(G.tiles)},
 {id:'type',name:'스펠링 쓰기',desc:'듣고 직접 써보기',icon:'✎',make:()=>shuf(W).map(G.type)},
 {id:'final',name:'실전 모의고사',desc:'모든 유형 섞어서',icon:'★',make:()=>{const k=U().kinds.filter(x=>x!=='syn'||hasSyn());const q=shuf([...W,...W]).slice(0,Math.min(14,W.length*2)).map((x,i)=>G[k[i%k.length]](x));return[match(shuf(W).slice(0,5),'ko'),...shuf(q)]}}];
-const hasSyn=()=>W.filter(x=>x.syn&&x.syn!=='-').length>=4;
+const hasSyn=()=>W.filter(synOK).length>=4;
 const Lx=()=>{const u=U();if(u.chess)return CHL;const o=LN[subOf()]||{};return BASE_L.filter(l=>u.lessons.includes(l.id)&&(l.id!=='syn'||hasSyn())).map(l=>o[l.id]?{...l,name:o[l.id][0],desc:o[l.id][1]}:l)};
 const weak=()=>W.filter(x=>(P().miss[x.w]||0)>0).sort((a,b)=>P().miss[b.w]-P().miss[a.w]);
 let R=null;
@@ -671,7 +672,7 @@ function home(top){
   const off=[0,60,90,60,0,-60,-90,-60];
   const sk=bgmKey();app.innerHTML=`<div class="hero ${sk==='day'?'':'scn'}">${sceneSVG(sk)}<div class="hbar"><button class="me" data-prof aria-label="프로필 바꾸기">${AV(S)}${esc(S.name)}</button><div class="hr"><button class="fr ${bgmOn?'':'off'}" data-music aria-label="${bgmOn?'음악 끄기':'음악 켜기'}">${MUSIC}</button><button class="fr" data-friends aria-label="친구 순위">${TROPHY}</button>${subOf()==='en'?`<div class="lv" role="group" aria-label="단계">${['red','blue'].map(l=>`<button data-lv="${l}" class="${S.level===l?'on':''}">${LVN[l]}</button>`).join('')}</div>`:''}</div></div><div class="hin">${PANDA()}<div class="bubble">${esc(S.name)}, ${empty?'사진으로 단어장을 만들어 볼까요?':nd===Lx().length?'모든 레슨 완료! 모의고사를 또 풀어 봐요':nd?'좋아요! 다음 레슨으로 가볼까요?':`안녕! ${U().chess?'체스 말 6개':U().n+' 단어 '+W.length+'개'}, 같이 정복해요!`}<small>${esc(wkTitle())}</small></div></div>
   <div class="stats"><span class="pill">${FIRE}${S.streak||0}일 연속</span><span class="pill">${STAR}${S.xp} XP</span><span class="pill">레슨 ${nd}/${Lx().length}</span></div></div>
-  <div class="wrap"><div class="subs" role="tablist" aria-label="과목">${Object.keys(SUBJ).map(k=>`<button class="subb ${subOf()===k?'on':''}" data-sub="${k}">${SUBJ[k].n}</button>`).join('')}</div>${U().chess?'':`<div class="weeks">${lvWeeks().map(w=>`<button class="wk ${w.id===cur?'on':''}" data-wk="${esc(w.id)}">${esc(w.title)}</button>`).join('')}${lvWeeks().length>1?`<button class="wk ${cur==='all'?'on':''}" data-wk="all">전체 복습</button>`:''}<button class="wk add" data-add>${subOf()==='en'?'+ 새 단어장 (사진)':'+ 새 단어장'}</button></div>`}
+  <div class="wrap"><div class="subs" role="tablist" aria-label="과목">${Object.keys(SUBJ).map(k=>`<button class="subb ${subOf()===k?'on':''}" data-sub="${k}">${SUBJ[k].n}</button>`).join('')}</div>${U().chess?'':`<div class="weeks" id="wks"><button class="wk add" data-add>${subOf()==='en'?'+ 새 단어장':'+ 새 단어장'}</button>${(()=>{const L=[...lvWeeks()].sort((a,b)=>(b.created||0)-(a.created||0)),top=L[0];return L.map(w=>`<button class="wk ${w.id===cur?'on':''}" data-wk="${esc(w.id)}">${w===top&&L.length>1?'<span class="newb">NEW</span> ':''}${esc(w.title)}</button>`).join('')})()}${lvWeeks().length>1?`<button class="wk ${cur==='all'?'on':''}" data-wk="all">전체 복습</button>`:''}</div>`}
   ${(()=>{const i=lgi(S.xp),nx=LG[i+1],pc=nx?Math.round((S.xp-LG[i].x)/(nx.x-LG[i].x)*100):100;return `<button class="lgc" data-friends style="--lc:${LG[i].c}">${BADGE(i)}<span><b>${LG[i].n}</b><small>${nx?`${nx.n}까지 ${nx.x-S.xp} XP`:'최고 리그예요!'}</small><i class="lgb"><i style="width:${pc}%"></i></i></span></button>`})()}
   ${subOf()==='en'?`<button class="lgc lnkc" data-gram style="--lc:#f28b1e"><span class="won" style="background:#f28b1e">G</span><span><b style="color:#c4650b">그래머 시험 대비</b><small>${gramSets().length?`${gramSets().length}개 · 개념 정리, 연습, 실전 테스트`:'그래머 책 사진을 올려 시작해요'}</small></span></button>`:''}
   ${subOf()==='en'?`<button class="lgc lnkc" data-link style="--lc:var(--blue)"><span class="won" style="background:var(--blue)">L</span><span><b>링크 책 시험 대비</b><small>${linkSets().length?`${linkSets().length}개 · 본문 읽기와 실전 테스트`:'시험 범위 사진을 올려 시작해요'}</small></span></button>`:''}
@@ -682,7 +683,7 @@ function home(top){
   <button class="review" data-go="review" ${wk.length?'':'disabled'}><span>오답 복습</span><small>${wk.length?`틀린 단어 ${wk.length}개 다시 연습`:'아직 틀린 단어가 없어요'}</small></button>
   <div class="sec"><h2>${U().chess?'체스 말':cur==='all'?'전체 단어':subOf()==='en'?'이번 주 단어장':'단어장'}</h2><div class="wl">${W.map(x=>`<div class="wi"><button class="spk" data-say="${esc(sayOf(x))}" aria-label="듣기">${SPK}</button><div><div class="w"${x.w.length>15?' style="font-size:26px"':x.w.length>11?' style="font-size:32px"':''}>${x.sym?`<span class="sym">${x.sym}</span>`:''}${esc(x.w)} ${U().lessons.includes('pos')?`<span class="chip">${POS[x.p]}</span>`:''}</div><div class="k">${esc(x.ko)}${U().synL&&x.syn&&x.syn!=='-'?` · ${U().synL} <b>${esc(x.syn)}</b>`:''}</div></div></div>`).join('')}</div>
   ${cur!=='all'&&!U().chess?'<div class="edl"><button class="lnk" data-edit>단어 고치기</button></div>':''}</div>`}</div>`;
-  if(top)scrollTo(0,0);
+  if(top)scrollTo(0,0);{const on=document.querySelector('#wks .wk.on'),bx=$('#wks');if(on&&bx)bx.scrollLeft=Math.max(0,on.offsetLeft-bx.offsetLeft-16)}
 }
 function start(id){
   let qs;if(id==='review'){const wk=weak().slice(0,5),u=U();qs=shuf(wk.flatMap(x=>u.chess?[chName(x),chBoard(x),chMove(x)]:[G.ko(x),G[u.kinds.includes('sen')?'sen':'syn'](x),G[u.kinds.includes('tiles')?'tiles':'type'](x)]))}else qs=Lx().find(l=>l.id===id).make();
@@ -902,7 +903,7 @@ async function delWeek(){
 /* ---------- 프로필 ---------- */
 function profiles(){
   view='prof';document.body.classList.remove('blue');
-  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 13일-로스트마인 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
+  app.innerHTML=`<div class="end">${PANDA('m')}<h1 class="brand">호카이</h1><p class="jua" style="font-size:20px;margin:-10px 0 18px">누가 공부할까요?</p><div class="plist">${ST.profiles.map(p=>`<div class="prow"><button class="pp" data-pick="${esc(p.id)}">${AV(p,'lg')}<span><b>${esc(p.name)}</b><small>${LG[lgi(p.xp)].n} · ${LVN[p.level]} 단계 · ${p.xp} XP</small></span></button><button class="lnk" data-pedit="${esc(p.id)}">수정</button></div>`).join('')}</div>${ST.profiles.length?'':'<p style="margin:0 0 18px;font-weight:700">아이마다 프로필을 만들면 진도와 XP가 따로 저장돼요.</p>'}<button class="btn red" data-pnew>+ 새 프로필 만들기</button><button class="btn ghost" data-parent style="margin-top:12px">모두의 진도 · 용돈 보기</button><button class="lnk" data-set style="margin-top:14px">부모 설정 · 단어장 공유</button><p class="note" style="margin-top:10px">앱 버전 12월 13일-주차정리 · ${inClaude?'Claude 확인용':NATIVE()?'안드로이드 앱':'웹앱'}</p></div>`;
   scrollTo(0,0);
 }
 function profEdit(p,keep){
